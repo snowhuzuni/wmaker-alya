@@ -1,0 +1,9 @@
+target/
+__pycache__/
+# Arbeitstagebuch, nur lokal
+/WEITER.md
+# fremde Bilder ohne freie Lizenz, nur lokal
+/assets/Backgrounds/*
+!/assets/Backgrounds/BlueImage.jpeg
+!/assets/Backgrounds/Matrix.jpg
+!/assets/Backgrounds/Winternacht.jpg

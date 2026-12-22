@@ -1,0 +1,33 @@
+{
+  TitleJustify = center;
+  WindowTitleFont = "Sans:bold:pixelsize=12";
+  MenuTitleFont = "Sans:bold:pixelsize=12";
+  MenuTextFont = "Sans:pixelsize=12";
+  IconTitleFont = "Sans:pixelsize=9";
+  ClipTitleFont = "Sans:bold:pixelsize=10";
+  LargeDisplayFont = "Sans:pixelsize=24";
+  MenuStyle = normal;
+  FTitleColor = "#fff6e0";
+  FTitleBack = (mvgradient, "#a3161f", "#c8232c", "#7d0f18");
+  PTitleColor = "#f3ead2";
+  PTitleBack = (vgradient, "#2c6b45", "#17442a");
+  UTitleColor = "#c9d8c8";
+  UTitleBack = (vgradient, "#35503f", "#22372b");
+  ResizebarBack = (vgradient, "#2c6b45", "#17442a");
+  MenuTitleColor = "#fff6e0";
+  MenuTitleBack = (mvgradient, "#a3161f", "#c8232c", "#7d0f18");
+  MenuTextColor = "#f5efdd";
+  MenuTextBack = (solid, "#1b4a30");
+  MenuDisabledColor = "#86a592";
+  HighlightColor = "#e9bf5b";
+  HighlightTextColor = "#3a1208";
+  IconBack = (dgradient, "#2f7049", "#123522");
+  IconTitleColor = "#fff6e0";
+  IconTitleBack = "#8d131c";
+  ClipTitleColor = "#ffe19a";
+  CClipTitleColor = "#9dbba6";
+  FrameBorderColor = "#0b2015";
+  FrameFocusedBorderColor = "#3d070c";
+  FrameSelectedBorderColor = "#e9bf5b";
+  WorkspaceBack = (fpixmap, "Winternacht.jpg", "#14233f");
+}

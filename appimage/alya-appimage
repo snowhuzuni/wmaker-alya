@@ -1,0 +1,186 @@
+#!/usr/bin/env python3
+"""alya-appimage – AppImages ins Menü aufnehmen, damit jeder Starter sie findet. Ohne root.
+
+  alya-appimage                     alle zeigen
+  alya-appimage --gui [DATEI]       Fenster (unter Gentoo die Seite im Alya Package Tool)
+  alya-appimage add DATEI…          aufnehmen: kopiert nach ~/Applications, legt Menüeintrag und Symbol an
+  alya-appimage add LINK            von GitHub holen, z. B. https://github.com/besitzer/projekt
+  alya-appimage scan                AppImages aufnehmen, die schon in ~/Applications liegen
+  alya-appimage update [NAME…]      neuere Versionen von GitHub holen
+  alya-appimage remove NAME…        Datei, Menüeintrag und Symbol löschen; Einstellungen des Programms bleiben
+
+Optionen:  -y  ohne Rückfrage, ersetzt Vorhandenes     --lang de|en
+AppImages prüft niemand und sie laufen ohne Abschottung. Nur aus Quellen nehmen, denen du vertraust.
+"""
+import os
+import sys
+
+HERE = os.path.dirname(os.path.realpath(__file__))
+sys.path.insert(0, HERE)
+import alya_appimage as ai  # noqa: E402
+from alya_appimage import L  # noqa: E402
+
+HELP_EN = """alya-appimage – put AppImages into the menu so that every launcher finds them. No root needed.
+
+  alya-appimage                     show all
+  alya-appimage --gui [FILE]        window (on Gentoo the page in Alya Package Tool)
+  alya-appimage add FILE…           add: copies to ~/Applications, creates menu entry and icon
+  alya-appimage add LINK            fetch from GitHub, e.g. https://github.com/owner/project
+  alya-appimage scan                add AppImages that are in ~/Applications already
+  alya-appimage update [NAME…]      fetch newer versions from GitHub
+  alya-appimage remove NAME…        delete file, menu entry and icon; the app's settings stay
+
+Options:  -y  don't ask, replaces existing     --lang de|en
+Nobody reviews AppImages and they run without a sandbox. Only take them from sources you trust."""
+YES = False
+
+
+def ask(q):
+    if YES:
+        return True
+    if not sys.stdin.isatty():
+        raise ai.Error(L("Keine Rückfrage möglich (kein Terminal). Mit -y ohne Rückfrage.", "Cannot ask (no terminal). Use -y to skip questions."))
+    return input("%s %s " % (q, L("[J/n]", "[Y/n]"))).strip().lower() in ("", "j", "ja", "y", "yes")
+
+
+def bar(done, total):
+    if sys.stderr.isatty():
+        sys.stderr.write("\r  %s%s\033[K" % (ai.human(done), " / %s  %d %%" % (ai.human(total), done * 100 // total) if total else ""))
+        if done == total:
+            sys.stderr.write("\r\033[K")
+
+
+def added(i):
+    print(L("✓ %s ist im Menü: %s", "✓ %s is in the menu: %s") % (i["name"], i["path"]))
+    fuse = ai.missing_fuse(i["path"])
+    if fuse:
+        print("! " + ai.fuse_text(fuse))
+
+
+def cmd_list(_a):
+    for i in ai.items():
+        print("%-28s %-16s %s%s" % (i["name"], i["version"] or "-", i["path"] if i["there"] else L("Datei fehlt: ", "file missing: ") + i["path"],
+                                    "  (GitHub: %s)" % i["github"] if i["github"] else ""))
+    if not ai.items():
+        print(L("Noch keine AppImages. Aufnehmen: alya-appimage add DATEI", "No AppImages yet. Add one: alya-appimage add FILE"))
+    n = len(ai.strays())
+    if n:
+        print(L("%d weitere in ~/Applications ohne Menüeintrag: alya-appimage scan", "%d more in ~/Applications without a menu entry: alya-appimage scan") % n)
+
+
+def github(x, got):
+    try:
+        added(ai.add_github(x, progress=bar, replace=YES, **got))
+    except ai.Exists as e:
+        if ask(str(e) + L(" Ersetzen?", " Replace it?")):
+            added(ai.add_github(x, progress=bar, replace=True, **got))
+
+
+def add_one(x):
+    if not os.path.exists(os.path.expanduser(x)) and ("://" in x or "github.com/" in x.lower() or ai.valid_source(x)):
+        try:
+            github(x, {})
+        except ai.Choice as c:
+            print(L("Welche Datei?", "Which file?"))
+            for n, a in enumerate(c.assets, 1):
+                print("  %d) %s  %s" % (n, a["name"], ai.human(a.get("size") or 0)))
+            if YES or not sys.stdin.isatty():
+                raise
+            n = input("> ").strip()
+            if not n.isdigit() or not 0 < int(n) <= len(c.assets):
+                raise ai.Error(L("Abgebrochen.", "Cancelled.")) from None
+            github(x, {"asset": c.assets[int(n) - 1], "rel": c.release})
+        return
+    try:
+        added(ai.add(x, progress=bar, replace=YES))
+    except ai.Exists as e:
+        if ask(str(e) + L(" Ersetzen?", " Replace it?")):
+            added(ai.add(x, progress=bar, replace=True))
+
+
+def cmd_add(a):
+    if not a:
+        raise ai.Error(L("Welche Datei oder welcher GitHub-Link?", "Which file or GitHub link?"))
+    each(a, add_one)
+
+
+def cmd_scan(_a):
+    found = ai.strays()
+    for p in found:
+        print("  " + p)
+    if not found:
+        print(L("In ~/Applications liegt nichts Neues.", "Nothing new in ~/Applications."))
+    elif ask(L("%d ins Menü aufnehmen?", "Add %d to the menu?") % len(found)):
+        each(found, lambda p: added(ai.add(p)))
+
+
+def cmd_update(a):
+    def one(i):
+        o = ai.check(i)
+        if not o:
+            return print(L("%s ist aktuell.", "%s is up to date.") % i["name"])
+        if ask(L("%s: %s → %s holen?", "%s: fetch %s → %s?") % (i["name"], i["version"] or "?", o["tag"])):
+            added(ai.update(i, o, bar))
+    every = [ai.find(x) for x in a] if a else [i for i in ai.items() if i["github"]]
+    if not every:
+        print(L("Keins der AppImages nennt ein GitHub-Projekt, aus dem Updates kämen.", "None of the AppImages names a GitHub project to update from."))
+    each(every, one)
+
+
+def cmd_remove(a):
+    if not a:
+        raise ai.Error(L("Welches AppImage?", "Which AppImage?"))
+    for i in [ai.find(x) for x in a]:
+        if ask(L("%s löschen (%s)?", "Delete %s (%s)?") % (i["name"], i["path"])):
+            ai.remove(i)
+            print(L("✓ Entfernt: ", "✓ Removed: ") + i["name"])
+
+
+def each(things, fn):
+    """Ein Fehler bei einem hält die anderen nicht auf."""
+    bad = 0
+    for t in things:
+        try:
+            fn(t)
+        except ai.Error as e:
+            bad += 1
+            print("✗ %s" % e, file=sys.stderr)
+    if bad:
+        sys.exit(1)
+
+
+def gui(files):
+    tool = "/usr/local/lib/gentoo-alya/alya-package-tool"
+    f = [os.path.abspath(os.path.expanduser(files[0]))] if files else []
+    if os.path.exists(tool) and os.path.exists("/etc/gentoo-release"):
+        os.execv(sys.executable, [sys.executable, tool, "--lang", "en" if ai.EN else "de", "--gui", "--appimage", *f])
+    import alya_appimage_ui
+    alya_appimage_ui.main(f[0] if f else None)
+
+
+def main():
+    global YES
+    a = sys.argv[1:]
+    if "--lang" in a[:-1]:
+        n = a.index("--lang")
+        ai.set_lang(a[n + 1])
+        del a[n:n + 2]
+    if a[:1] == ["--gui"]:
+        return gui(a[1:])
+    if a[:1] in (["-h"], ["--help"], ["help"]):
+        return print(HELP_EN if ai.EN else __doc__.strip())
+    YES = "-y" in a
+    a = [x for x in a if x != "-y"] or ["list"]
+    cmds = {"list": cmd_list, "add": cmd_add, "scan": cmd_scan, "update": cmd_update, "remove": cmd_remove}
+    if a[0] not in cmds:
+        raise ai.Error(L("Unbekannter Befehl: %s   (alya-appimage --help)", "Unknown command: %s   (alya-appimage --help)") % a[0])
+    cmds[a[0]](a[1:])
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except ai.Error as e:
+        sys.exit("✗ %s" % e)
+    except (KeyboardInterrupt, BrokenPipeError, EOFError):
+        sys.exit(130)

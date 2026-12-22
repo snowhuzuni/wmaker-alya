@@ -1,0 +1,10 @@
+[package]
+name = "wmshare"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Asks which monitor or window to share"
+
+[dependencies]
+wings = { path = "../wings" }
+wmcommon = { path = "../wmcommon" }

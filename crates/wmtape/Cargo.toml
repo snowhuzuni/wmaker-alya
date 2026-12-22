@@ -1,0 +1,15 @@
+[package]
+name = "wmtape"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Dockapp that shows and controls the music player as a cassette deck"
+
+[dependencies]
+dockapp = { path = "../dockapp" }
+zbus = { version = "5", features = ["blocking-api"] }
+
+# wmwalk and wmamp, the same player with other faces, use this too.
+[lib]
+name = "wmtape_player"
+path = "src/player.rs"

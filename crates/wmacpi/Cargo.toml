@@ -1,0 +1,10 @@
+[package]
+name = "wmacpi"
+version.workspace = true
+edition.workspace = true
+license = "GPL-2.0-only"
+
+[dependencies]
+dockapp = { path = "../dockapp", features = ["notify"] }
+zbus = { version = "5", features = ["blocking-api"] }
+

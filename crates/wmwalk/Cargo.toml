@@ -1,0 +1,10 @@
+[package]
+name = "wmwalk"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Dockapp that shows and controls the music player as a portable cassette player"
+
+[dependencies]
+dockapp = { path = "../dockapp" }
+wmtape = { path = "../wmtape" }

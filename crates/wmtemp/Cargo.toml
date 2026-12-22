@@ -1,0 +1,9 @@
+[package]
+name = "wmtemp"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Dockapp for temperatures, drawn as a digital dashboard"
+
+[dependencies]
+dockapp = { path = "../dockapp" }

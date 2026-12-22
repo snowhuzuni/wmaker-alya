@@ -1,0 +1,15 @@
+# Dockapps by category as on https://www.dockapps.net; the menu shows those that are installed.
+# Left out: docker, devmon (other programs have these names today) and libraries.
+astronomy wmmoon wmmoonclock wmseti wmsolar wmsun wmufo
+audio AlsaMixer.app ascd cdmon mixer.app pywmradio volume.app wmalbum wmalsamixer wmamixer wmamp wmauda wmcdplay wmglashctl wmix wmmixer wmmixer-alsa wmmp wmmp3 wmpulsemixer wmrack wmradio wmsmixer wmsound wmtape wmwalk wmusic
+email wmail wmbiff wmckgmail wmjmail wmmaiload wmmultipop3 wmnotify wmpop wmpop3 wmpop3lb wmymail
+keyboard cnslock wmkeys wmxkb
+launchers bbbutton bbdock buttonmaker minidock wm6x6 wmalauncher wmappl wmbutton wmdrawer wmempty wmmenu
+math wmcalc wmcellauto wmchaosgame wmlife wmmand wmquincunx wmrandwalk
+misc fookb minichess minicontrol mount.app pywmgeneric pywmseti wm_pasori wmanimateimage wmarchup wmbackground wmbio wmblob wmchibi wmcliphist wmcp wmdia wmdockapp wmdots wmebay wmeyes wmfelica wmfortune wmframepic wmglobe wmgrabimage wminfo wmlcd-armada wmMatrix wmmsn wmomikuzi wmpager wmpasman wmphoto+ wmpinboard wmpuzzle wmqstat wmstickynotes wmswallow wmtetris wmtext wmthemech wmtictactoe wmtrash wmtunlo wmtv wmuim wmwebcam wmxss xscreensaver.app
+network aswvdial wmdonkeymon wmget wmifinfo wmifs wminet wmisdn wmjiface wmldonkey wmnd wmnet wmnetload wmppp.app wmwifi wmwireless wmwlmon yawmppp
+power wmab wmacpi wmacpiload wmapm wmapmload wmbatppc wmbatteries wmbattery wmbright wmpower wmshutdown
+system allin1 asftavm asmon cputnik tcsysmon wmalms wmappkill wmbluecpu wmbubble wmcapshare wmcore wmcpufreq wmcpuload wmcpuwatch wmcube wmdisk wmfemon wmfsm wmfu wmgpu wmgtemp wmhdaps wmhdplop wmi8k wmload wmlongrun wmmemfree wmmemload wmmisc wmmon wmram wmressel wmsm.app wmSMPmon wmsupermon wmsysmon wmtemp wmthrottle wmtop wmudmount wmxres
+time aclock asbeats hvclock pclock time.app washerdryer wmbinclock wmblueclock wmCalClock wmcalclockkbd wmcalendar wmclock wmclockmon wmdaysago wmfishtime wmhexaclock wmhikikomori wmitime wmstopwatch wmtime wmtimer wmtz wmwork
+trays peksystray wmsystemtray wmsystray
+weather dwgo Temperature.app TkWeather wmforecast wmfrog wmspaceweather wmweather wmweather+

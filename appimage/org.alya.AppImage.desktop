@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=AppImages
+Comment=AppImages ins Menü aufnehmen, aktualisieren und entfernen
+Comment[en]=Add AppImages to the menu, update and remove them
+Exec=/usr/local/bin/alya-appimage --gui %f
+Icon=application-x-executable
+Categories=System;PackageManager;
+Keywords=appimage;programme;apps;install;
+MimeType=application/vnd.appimage;application/x-iso9660-appimage;
+StartupWMClass=org.alya.AppImage

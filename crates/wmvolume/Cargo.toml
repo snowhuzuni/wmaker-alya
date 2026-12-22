@@ -1,0 +1,11 @@
+[package]
+name = "wmvolume"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Dockapp for USB sticks, memory cards and external disks"
+
+[dependencies]
+dockapp = { path = "../dockapp", features = ["notify"] }
+zbus = { version = "5", features = ["blocking-api"] }
+libc = "0.2"

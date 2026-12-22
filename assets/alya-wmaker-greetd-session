@@ -1,0 +1,57 @@
+#!/bin/sh
+# Wird von greetd gestartet: Window Maker als Anmeldebildschirm, im Aussehen des letzten Benutzers.
+set -u
+BASE=${ALYA_GREETD_DIR:-/var/lib/alya-wmaker-greetd}
+HERE=$(dirname "$(readlink -f "$0")")
+PATH="$HERE:$PATH"
+export PATH
+# greetd kennt die Sprache des Systems nicht.
+if [ -z "${LANG:-}" ] && [ -r /etc/locale.conf ]; then
+    LANG=$(sed -n 's/^LANG=//p' /etc/locale.conf | tr -d '"' | tail -n 1)
+    export LANG
+fi
+user=$(head -n 1 "$BASE/state/user" 2>/dev/null)
+case "$user" in */* | .* | "") user= ;; esac
+if [ -n "$user" ] && [ -f "$BASE/looks/$user/Defaults/WindowMaker" ]; then
+    WMAKER_USER_ROOT="$BASE/looks/$user"
+else
+    # Noch niemand angemeldet: das erste vorhandene Aussehen, sonst das eingebaute
+    WMAKER_USER_ROOT="$BASE/looks/none"
+    for d in "$BASE"/looks/*/; do
+        [ -f "$d/Defaults/WindowMaker" ] && { WMAKER_USER_ROOT=${d%/}; break; }
+    done
+fi
+export WMAKER_USER_ROOT
+# Schriften und Mauszeiger, die der Benutzer nur fuer sich installiert hat
+if [ -f "$WMAKER_USER_ROOT/cursor" ]; then
+    read -r size name < "$WMAKER_USER_ROOT/cursor"
+    case "$size" in "" | *[!0-9]*) size=24 ;; esac
+    case "$name" in "" | .* | */*) name=default ;; esac
+    XCURSOR_PATH="$WMAKER_USER_ROOT/icons:/usr/local/share/icons:/usr/share/icons:/usr/share/pixmaps"
+    XCURSOR_SIZE=$size XCURSOR_THEME=$name
+    export XCURSOR_PATH XCURSOR_SIZE XCURSOR_THEME
+fi
+cat > "$BASE/state/fonts.conf" <<F
+<?xml version="1.0"?>
+<!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
+<fontconfig><include ignore_missing="yes">/etc/fonts/fonts.conf</include>$(for d in "$BASE"/looks/*/fonts; do [ -d "$d" ] && echo "<dir>$d</dir>"; done)<cachedir>$BASE/state/fontconfig</cachedir></fontconfig>
+F
+FONTCONFIG_FILE="$BASE/state/fonts.conf"
+export FONTCONFIG_FILE
+if [ -z "${XDG_RUNTIME_DIR:-}" ] || [ ! -w "${XDG_RUNTIME_DIR:-}" ]; then
+    XDG_RUNTIME_DIR=$(mktemp -d /tmp/alya-greetd.XXXXXX)
+    export XDG_RUNTIME_DIR
+fi
+# Der Benutzer greeter hat oft kein eigenes Verzeichnis; Grafiktreiber legen dort ihren Zwischenspeicher ab.
+[ -w "${HOME:-/}" ] || export HOME="$BASE/state"
+unset WAYLAND_DISPLAY DISPLAY
+log="$BASE/state/log"
+[ -f "$log" ] && mv -f "$log" "$log.old"
+wmaker-alya --tty --greeter "$HERE/alya-wmaker-greetd" >"$log" 2>&1
+status=$?
+# Ohne Bild wenigstens eine Anmeldung als Text, sonst waere man ausgesperrt.
+if [ $status -ne 0 ] && command -v agreety >/dev/null; then
+    echo "Der Anmeldebildschirm ist nicht gestartet, siehe $log"
+    exec agreety --cmd "${ALYA_FALLBACK:-/bin/sh -l}"
+fi
+exit $status

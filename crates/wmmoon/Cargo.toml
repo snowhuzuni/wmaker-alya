@@ -1,0 +1,10 @@
+[package]
+name = "wmmoon"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Dockapp that shows the phase of the moon"
+
+[dependencies]
+dockapp = { path = "../dockapp" }
+libc = "0.2"

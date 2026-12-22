@@ -1,0 +1,12 @@
+[package]
+name = "wmsound"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Dockapp and mixer window for PipeWire"
+
+[dependencies]
+dockapp = { path = "../dockapp" }
+wings = { path = "../wings" }
+libc = "0.2"
+serde_json = "1"

@@ -1,0 +1,11 @@
+[package]
+name = "wmwireless"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Dockapp for Wi-Fi and Bluetooth"
+
+[dependencies]
+dockapp = { path = "../dockapp", features = ["notify"] }
+wings = { path = "../wings" }
+zbus = { version = "5", features = ["blocking-api"] }

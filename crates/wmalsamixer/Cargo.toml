@@ -1,0 +1,9 @@
+[package]
+name = "wmalsamixer"
+version.workspace = true
+edition.workspace = true
+license = "GPL-2.0-or-later"
+
+[dependencies]
+dockapp = { path = "../dockapp" }
+alsa = "0.10"

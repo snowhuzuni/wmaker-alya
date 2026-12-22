@@ -1,0 +1,116 @@
+#!/bin/sh
+# Stellt den NVIDIA-Treiber fuer Window Maker Alya ein. Den Treiber selbst installiert es nicht. Ohne NVIDIA-Karte aendert es nichts.
+set -eu
+PROFIL=/etc/nvidia/nvidia-application-profiles-rc.d/50-wmaker-alya
+MOD=/etc/modprobe.d/wmaker-alya-nvidia.conf
+MERK=/var/lib/alya-wmaker-nvidia
+usage() {
+    cat <<U
+sudo alya-wmaker-nvidia-setup
+    Speicherverbrauch, Bildausgabe (modeset) und Ruhezustand fuer den NVIDIA-Treiber einstellen
+alya-wmaker-nvidia-setup --pruefen
+    nur sagen, welcher Treiber laeuft: nvidia, nouveau, fehlt oder keine (Karte)
+sudo alya-wmaker-nvidia-setup --undo
+    alles davon zuruecknehmen
+U
+}
+karte() {
+    for d in /sys/bus/pci/devices/*; do
+        [ "$(cat "$d/vendor" 2>/dev/null)" = 0x10de ] || continue
+        case "$(cat "$d/class" 2>/dev/null)" in 0x03*) return 0 ;; esac
+    done
+    return 1
+}
+treiber() {
+    if ! karte; then echo keine
+    elif [ -e /proc/driver/nvidia/version ]; then echo nvidia
+    elif [ -d /sys/module/nouveau ]; then echo nouveau
+    else echo fehlt; fi
+}
+case "${1:-}" in
+--pruefen) treiber; exit ;;
+--undo) undo=1 ;;
+"") undo=0 ;;
+*) usage; exit 1 ;;
+esac
+[ "$(id -u)" = 0 ] || { usage; exit 1; }
+systemd() { [ -d /run/systemd/system ]; }
+
+if [ $undo = 1 ]; then
+    for f in "$PROFIL" "$MOD"; do [ ! -e "$f" ] || { rm -f "$f"; echo "$f entfernt"; }; done
+    if [ -s "$MERK/dienste" ] && systemd; then
+        # shellcheck disable=SC2046
+        systemctl disable $(cat "$MERK/dienste")
+    fi
+    rm -rf "$MERK"
+    exit
+fi
+t=$(treiber)
+[ "$t" = nvidia ] || { echo "NVIDIA-Treiber: $t. Nichts einzustellen."; exit; }
+
+# Ohne das haelt der Treiber fuer den Fenstermanager bis zu 1 GB Grafikspeicher fest, der laengst frei ist.
+mkdir -p "$(dirname "$PROFIL")"
+cat > "$PROFIL" <<'P'
+{
+    "rules": [{ "pattern": { "feature": "procname", "matches": "wmaker-alya" }, "profile": "wmaker-alya" }],
+    "profiles": [{ "name": "wmaker-alya", "settings": [{ "key": "GLVidHeapReuseRatio", "value": 0 }] }]
+}
+P
+echo "Grafikspeicher: $PROFIL"
+
+# Was ein frueherer Lauf eingetragen hat, ist an, weil es dort steht: behalten.
+zeilen=$(grep -s "^options nvidia_drm" "$MOD" || true)
+param() { cat "/sys/module/nvidia_drm/parameters/$1" 2>/dev/null || true; }
+# Seit Treiber 560 meist schon von selbst an
+if [ "$(param modeset)" = N ]; then
+    if grep -qE 'nvidia[-_]drm\.modeset=0' /proc/cmdline; then
+        echo "Bildausgabe: nvidia_drm.modeset=0 steht in der Kernelzeile des Bootloaders. Das bitte dort entfernen." >&2
+    fi
+    zeilen="options nvidia_drm modeset=1"
+    [ ! -e /sys/module/nvidia_drm/parameters/fbdev ] || zeilen="$zeilen fbdev=1"
+fi
+schlaf=$(grep -s '^options nvidia ' "$MOD" || true)
+# Was im Grafikspeicher liegt, geht im Ruhezustand sonst verloren. Der Schalter allein genuegt nicht:
+# Ohne die Dienste (systemd) oder das Skript (elogind) schlaeft der Rechner damit gar nicht mehr ein.
+if ! grep -qE '^(PreserveVideoMemoryAllocations|UseKernelSuspendNotifiers): 1' /proc/driver/nvidia/params 2>/dev/null; then
+    geht=0
+    if systemd; then
+        [ ! -e /usr/lib/systemd/system/nvidia-suspend.service ] || geht=1
+    else
+        for f in /lib*/elogind/system-sleep/*nvidia* /usr/lib*/elogind/system-sleep/*nvidia* /etc/elogind/system-sleep/*nvidia*; do [ ! -x "$f" ] || geht=1; done
+    fi
+    if [ $geht = 1 ]; then
+        zeilen="$zeilen
+options nvidia NVreg_PreserveVideoMemoryAllocations=1 NVreg_TemporaryFilePath=/var/tmp"
+    else
+        echo "Ruhezustand: Das Skript nvidia-sleep fuer $(systemd && echo systemd || echo elogind) fehlt. Nach dem Aufwachen kann das Bild gestoert sein."
+    fi
+else
+    [ -z "$schlaf" ] || zeilen="$zeilen
+$schlaf"
+fi
+if systemd && { [ -n "${geht:-}" ] && [ "$geht" = 1 ] || grep -q '^PreserveVideoMemoryAllocations: 1' /proc/driver/nvidia/params 2>/dev/null; }; then
+    neu=
+    for d in nvidia-suspend nvidia-hibernate nvidia-resume; do
+        [ -e "/usr/lib/systemd/system/$d.service" ] || continue
+        systemctl is-enabled --quiet "$d.service" || neu="$neu $d.service"
+    done
+    if [ -n "$neu" ]; then
+        # shellcheck disable=SC2086
+        systemctl enable $neu
+        mkdir -p "$MERK"
+        echo "$neu" >> "$MERK/dienste"
+    fi
+fi
+if [ -n "$zeilen" ]; then
+    mkdir -p "$(dirname "$MOD")"
+    { echo "# von alya-wmaker-nvidia-setup, zurueck mit --undo"; printf '%s\n' "$zeilen" | sed '/^$/d'; } > "$MOD.neu"
+    if cmp -s "$MOD.neu" "$MOD"; then rm -f "$MOD.neu"
+    else
+        mv -f "$MOD.neu" "$MOD"
+        echo "Treiber: $MOD, gilt nach einem Neustart"
+        echo "Steckt nvidia im Initramfs, dieses vorher neu bauen (Arch: mkinitcpio -P, Gentoo: dracut --force oder genkernel)."
+    fi
+else
+    echo "Treiber: Bildausgabe und Ruhezustand passen schon."
+fi

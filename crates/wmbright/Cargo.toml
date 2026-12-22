@@ -1,0 +1,10 @@
+[package]
+name = "wmbright"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Dockapp for the brightness of a laptop's screen"
+
+[dependencies]
+dockapp = { path = "../dockapp" }
+zbus = { version = "5", features = ["blocking-api"] }

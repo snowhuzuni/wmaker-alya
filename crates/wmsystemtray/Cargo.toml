@@ -1,0 +1,11 @@
+[package]
+name = "wmsystemtray"
+version.workspace = true
+edition.workspace = true
+license = "GPL-2.0-or-later"
+
+[dependencies]
+libc = "0.2"
+x11rb = { version = "0.14", features = ["composite", "damage"] }
+dockapp = { path = "../dockapp" }
+zbus = { version = "5", features = ["blocking-api"] }

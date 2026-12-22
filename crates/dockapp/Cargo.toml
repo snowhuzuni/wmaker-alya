@@ -1,0 +1,15 @@
+[package]
+name = "dockapp"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+wmcommon = { path = "../wmcommon" }
+wings = { path = "../wings" }
+cairo-rs = "0.21"
+zbus = { version = "5", features = ["blocking-api"], optional = true }
+
+[features]
+# messages to the user through the desktop
+notify = ["dep:zbus"]

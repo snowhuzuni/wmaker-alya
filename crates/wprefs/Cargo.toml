@@ -1,0 +1,12 @@
+[package]
+name = "wprefs"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Preferences for Window Maker Alya"
+
+[dependencies]
+wings = { path = "../wings" }
+wmcommon = { path = "../wmcommon" }
+pango = "0.21"
+pangocairo = "0.21"

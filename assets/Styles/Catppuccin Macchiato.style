@@ -1,0 +1,32 @@
+{
+  TitleJustify = center;
+  WindowTitleFont = "Sans:bold:pixelsize=12";
+  MenuTitleFont = "Sans:bold:pixelsize=12";
+  MenuTextFont = "Sans:pixelsize=12";
+  IconTitleFont = "Sans:pixelsize=9";
+  ClipTitleFont = "Sans:bold:pixelsize=10";
+  LargeDisplayFont = "Sans:pixelsize=24";
+  MenuStyle = normal;
+  FTitleColor = "#181926";
+  FTitleBack = (solid, "#c6a0f6");
+  PTitleColor = "#cad3f5";
+  PTitleBack = (solid, "#494d64");
+  UTitleColor = "#a5adcb";
+  UTitleBack = (solid, "#363a4f");
+  ResizebarBack = (solid, "#363a4f");
+  MenuTitleColor = "#181926";
+  MenuTitleBack = (solid, "#c6a0f6");
+  MenuTextColor = "#cad3f5";
+  MenuTextBack = (solid, "#24273a");
+  MenuDisabledColor = "#6e738d";
+  HighlightColor = "#c6a0f6";
+  HighlightTextColor = "#181926";
+  IconBack = (solid, "#363a4f");
+  IconTitleColor = "#cad3f5";
+  IconTitleBack = "#1e2030";
+  ClipTitleColor = "#cad3f5";
+  CClipTitleColor = "#8087a2";
+  FrameBorderColor = "#181926";
+  FrameFocusedBorderColor = "#181926";
+  FrameSelectedBorderColor = "#c6a0f6";
+}

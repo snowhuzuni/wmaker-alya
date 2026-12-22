@@ -1,0 +1,44 @@
+#!/bin/sh
+# Startet Window Maker Alya als eigene Sitzung: vom Anmeldebildschirm oder von einer Textkonsole.
+# Meldungen landen in ~/.local/state/wmaker-alya.log, die der vorigen Sitzung in .log.old.
+set -u
+PATH="$(dirname "$(readlink -f "$0")"):$PATH"
+export PATH XDG_CURRENT_DESKTOP=WindowMaker XDG_SESSION_DESKTOP=WindowMaker XDG_SESSION_TYPE=wayland
+# Reste einer Sitzung davor wuerden hier nur stoeren.
+unset WAYLAND_DISPLAY DISPLAY
+log="${XDG_STATE_HOME:-$HOME/.local/state}/wmaker-alya.log"
+mkdir -p "$(dirname "$log")"
+[ -f "$log" ] && mv -f "$log" "$log.old"
+systemd() { [ -d /run/systemd/system ]; }
+# Ohne systemd (OpenRC) startet niemand den Tonserver. Er braucht denselben D-Bus wie die Programme.
+ton='
+me=$(id -u) mine=
+laeuft() { pgrep -u "$me" -x "$1" >/dev/null 2>&1; }
+start() { command -v "$1" >/dev/null && ! laeuft "$1" && { "$@" & mine="$mine $!"; }; }
+if ! laeuft pipewire; then
+    start pipewire
+    i=0; while [ $i -lt 20 ] && [ ! -S "${XDG_RUNTIME_DIR:-/nix}/pipewire-0" ]; do sleep 0.1; i=$((i + 1)); done
+fi
+start wireplumber
+start pipewire-pulse
+wmaker-alya --tty "$@"
+status=$?
+[ -z "$mine" ] || kill $mine 2>/dev/null
+exit $status'
+if systemd; then
+    set -- wmaker-alya --tty "$@"
+else
+    set -- sh -c "$ton" wmaker-alya "$@"
+fi
+if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && command -v dbus-run-session >/dev/null; then
+    set -- dbus-run-session -- "$@"
+fi
+"$@" >"$log" 2>&1
+status=$?
+systemd && systemctl --user stop wmaker-alya-session.target 2>/dev/null
+# The chosen file manager is for this session only.
+[ -n "${XDG_RUNTIME_DIR:-}" ] && rm -f "$XDG_RUNTIME_DIR/dbus-1/services/org.freedesktop.FileManager1.service"
+systemd && systemctl --user unset-environment WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE 2>/dev/null
+# Auf einer Textkonsole soll man sehen, warum nichts kam.
+[ $status -ne 0 ] && [ -t 2 ] && tail -n 5 "$log" >&2
+exit $status

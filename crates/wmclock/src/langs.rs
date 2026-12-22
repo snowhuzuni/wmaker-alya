@@ -1,0 +1,23 @@
+/// (language, weekday names, month names) as drawn by the original.
+pub const LANGS: &[(&str, &str, &str)] = &[
+    ("breton", include_str!("../data/breton-weekday.xpm"), include_str!("../data/breton-month.xpm")),
+    ("croatian", include_str!("../data/croatian-weekday.xpm"), include_str!("../data/croatian-month.xpm")),
+    ("czech", include_str!("../data/czech-weekday.xpm"), include_str!("../data/czech-month.xpm")),
+    ("danish", include_str!("../data/danish-weekday.xpm"), include_str!("../data/danish-month.xpm")),
+    ("dutch", include_str!("../data/dutch-weekday.xpm"), include_str!("../data/dutch-month.xpm")),
+    ("english", include_str!("../data/english-weekday.xpm"), include_str!("../data/english-month.xpm")),
+    ("french", include_str!("../data/french-weekday.xpm"), include_str!("../data/french-month.xpm")),
+    ("french2", include_str!("../data/french2-weekday.xpm"), include_str!("../data/french2-month.xpm")),
+    ("german", include_str!("../data/german-weekday.xpm"), include_str!("../data/german-month.xpm")),
+    ("hungarian", include_str!("../data/hungarian-weekday.xpm"), include_str!("../data/hungarian-month.xpm")),
+    ("indonesian", include_str!("../data/indonesian-weekday.xpm"), include_str!("../data/indonesian-month.xpm")),
+    ("italian", include_str!("../data/italian-weekday.xpm"), include_str!("../data/italian-month.xpm")),
+    ("norwegian", include_str!("../data/norwegian-weekday.xpm"), include_str!("../data/norwegian-month.xpm")),
+    ("polish", include_str!("../data/polish-weekday.xpm"), include_str!("../data/polish-month.xpm")),
+    ("portuguese", include_str!("../data/portuguese-weekday.xpm"), include_str!("../data/portuguese-month.xpm")),
+    ("russian", include_str!("../data/russian-weekday.xpm"), include_str!("../data/russian-month.xpm")),
+    ("slovene", include_str!("../data/slovene-weekday.xpm"), include_str!("../data/slovene-month.xpm")),
+    ("spanish", include_str!("../data/spanish-weekday.xpm"), include_str!("../data/spanish-month.xpm")),
+    ("swedish", include_str!("../data/swedish-weekday.xpm"), include_str!("../data/swedish-month.xpm")),
+    ("ukrainian", include_str!("../data/ukrainian-weekday.xpm"), include_str!("../data/ukrainian-month.xpm")),
+];

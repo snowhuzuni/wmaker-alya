@@ -1,0 +1,9 @@
+[package]
+name = "wmram"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Dockapp for the memory in use, drawn as a memory module"
+
+[dependencies]
+dockapp = { path = "../dockapp" }

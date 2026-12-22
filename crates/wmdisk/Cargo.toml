@@ -1,0 +1,10 @@
+[package]
+name = "wmdisk"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Dockapp for free space and activity of a drive"
+
+[dependencies]
+dockapp = { path = "../dockapp" }
+libc = "0.2"

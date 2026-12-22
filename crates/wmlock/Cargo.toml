@@ -1,0 +1,12 @@
+[package]
+name = "wmlock"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Screen locker in Window Maker's look"
+
+[dependencies]
+wings = { path = "../wings" }
+wmcommon = { path = "../wmcommon" }
+libc = "0.2"
+zbus = { version = "5", features = ["blocking-api"] }

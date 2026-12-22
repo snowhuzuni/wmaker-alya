@@ -1,0 +1,222 @@
+#!/bin/sh
+# Richtet alya-wmaker-greetd ein. Den laufenden Login-Manager tauscht erst --enable aus, --undo macht das rueckgaengig.
+set -eu
+BASE=/var/lib/alya-wmaker-greetd
+CONF=/etc/greetd/config.toml
+HERE=$(dirname "$(readlink -f "$0")")
+usage() {
+    cat <<U
+sudo alya-wmaker-greetd-setup [--enable] [BENUTZER...]
+    Legt die Ordner an und traegt den Anmeldebildschirm in $CONF ein (mit Sicherung).
+    BENUTZER: wessen Window Maker sein Aussehen dorthin legen darf (Standard: wer sudo aufruft).
+    --enable   greetd statt des bisherigen Login-Managers, ab dem naechsten Neustart
+sudo alya-wmaker-greetd-setup --keyring
+    nur den Schluesselbund (gnome-keyring, KWallet) beim Anmelden entsperren lassen. Braucht den Anmeldebildschirm von Alya nicht:
+    gilt fuer den Login-Manager, der gerade eingeschaltet ist (greetd, sddm, lightdm, ly ...), sonst fuer die Textkonsole.
+    --keyring-pruefen sagt nur, ob das noetig ist; --keyring-weg nimmt es zurueck
+sudo alya-wmaker-greetd-setup --undo
+    bisherigen Login-Manager und bisherige $CONF wiederherstellen
+U
+}
+enable=0 undo=0 keyring= users=
+for a in "$@"; do
+    case "$a" in
+    --enable) enable=1 ;;
+    --undo) undo=1 ;;
+    --keyring) keyring=an ;;
+    --keyring-pruefen) keyring=pruefen ;;
+    --keyring-weg) keyring=weg ;;
+    -*) usage; exit 1 ;;
+    *) users="$users $a" ;;
+    esac
+done
+[ "$(id -u)" = 0 ] || [ "$keyring" = pruefen ] || { usage; exit 1; }
+systemd() { [ -d /run/systemd/system ]; }
+openrc() { command -v rc-update >/dev/null; }
+DM=/etc/conf.d/display-manager
+# Login-Manager, die unter OpenRC im Runlevel "default" stehen
+aktiv() { for s in display-manager xdm sddm lightdm gdm lxdm ly greetd; do [ -e "/etc/runlevels/default/$s" ] && echo "$s"; done; true; }
+
+# Der Login-Manager, der jetzt eingeschaltet ist; ohne einen die Textkonsole
+anmelder() {
+    if systemd; then n=$(basename "$(readlink /etc/systemd/system/display-manager.service 2>/dev/null)" .service)
+    else
+        n=$(aktiv | head -n 1)
+        if [ "$n" = display-manager ] || [ "$n" = xdm ]; then
+            n=$(sed -n 's/^ *DISPLAYMANAGER=["'"'"']*\([^"'"'"' ]*\).*/\1/p' /etc/conf.d/xdm "$DM" /etc/rc.conf 2>/dev/null | tail -n 1)
+        fi
+    fi
+    # Der Dienst heisst manchmal mit Konsole dahinter (ly@tty2).
+    n=${n##*/}; echo "${n%%@*}"
+}
+MARKE='# alya-wmaker-greetd: Schluesselbund beim Anmelden entsperren'
+# Setzt PAM auf die Datei, in die der Eintrag fuer diesen Login-Manager gehoert. Falsch: nichts zu tun oder nicht moeglich, GRUND sagt es.
+braucht_schluesselbund() {
+    n=${1:-login}
+    PAM=/etc/pam.d/$n
+    if [ "$n" = gdm ]; then GRUND="GDM entsperrt ihn selbst."; return 1; fi
+    if grep -qs '^[^#]*pam_gnome_keyring' "$PAM" "/usr/lib/pam.d/$n"; then GRUND="$n entsperrt ihn schon."; return 1; fi
+    if [ ! -f "$PAM" ]; then GRUND="$PAM gibt es nicht."; return 2; fi
+    for m in /lib*/security/pam_gnome_keyring.so /usr/lib*/security/pam_gnome_keyring.so; do [ ! -e "$m" ] || return 0; done
+    GRUND="pam_gnome_keyring.so fehlt. Arch: pacman -S gnome-keyring, Gentoo: gnome-base/gnome-keyring mit USE=pam"
+    return 2
+}
+# Entsperrt den Schluesselbund mit dem Passwort der Anmeldung. Sonst fragt er nach jedem Anmelden noch einmal.
+schluesselbund() {
+    braucht_schluesselbund "$1" || return $?
+    # Auf der letzten Zeile fehlt manchmal der Umbruch.
+    [ -z "$(tail -c 1 "$PAM")" ] || echo >> "$PAM"
+    cat >> "$PAM" <<P
+$MARKE
+-auth       optional     pam_gnome_keyring.so
+-session    optional     pam_gnome_keyring.so auto_start
+P
+    echo "Schluesselbund: wird ab der naechsten Anmeldung mit entsperrt ($PAM)"
+}
+# Dasselbe fuer KWallet von KDE. SDDM und der Anmeldebildschirm von Plasma bringen das mit, greetd nicht. force_run: greetd meldet sich bei PAM nicht als grafische Sitzung.
+MARKE3='# alya-wmaker-greetd: KWallet beim Anmelden entsperren'
+braucht_kwallet() {
+    n=${1:-login}
+    KPAM=/etc/pam.d/$n
+    [ -f "$KPAM" ] && ! grep -qs '^[^#]*pam_kwallet' "$KPAM" "/usr/lib/pam.d/$n" || return 1
+    for m in /lib*/security/pam_kwallet5.so /usr/lib*/security/pam_kwallet5.so; do [ ! -e "$m" ] || return 0; done
+    return 1
+}
+kwallet() {
+    braucht_kwallet "$1" || return 0
+    [ -z "$(tail -c 1 "$KPAM")" ] || echo >> "$KPAM"
+    printf '%s\n' "$MARKE3" '-auth       optional     pam_kwallet5.so' '-session    optional     pam_kwallet5.so auto_start force_run' >> "$KPAM"
+    echo "KWallet: wird ab der naechsten Anmeldung mit entsperrt ($KPAM)"
+}
+# passwd stellt den Schluesselbund gleich mit um. Sonst passt sein Passwort danach nicht mehr zur Anmeldung, und er fragt wieder.
+MARKE2='# alya-wmaker-greetd: passwd aendert das Passwort des Schluesselbunds mit'
+PW=/etc/pam.d/passwd
+braucht_passwd() {
+    [ -f "$PW" ] && ! grep -qs '^[^#]*pam_gnome_keyring' "$PW" || return 1
+    for m in /lib*/security/pam_gnome_keyring.so /usr/lib*/security/pam_gnome_keyring.so; do [ ! -e "$m" ] || return 0; done
+    return 1
+}
+passwd_mit() {
+    braucht_passwd || return 0
+    [ -z "$(tail -c 1 "$PW")" ] || echo >> "$PW"
+    printf '%s\n' "$MARKE2" '-password   optional     pam_gnome_keyring.so use_authtok' >> "$PW"
+    echo "passwd aendert ab jetzt auch das Passwort des Schluesselbunds ($PW)"
+}
+schluesselbund_weg() {
+    if grep -qsxF "$MARKE2" "$PW"; then sed -i "/^$MARKE2\$/,+1d" "$PW"; echo "$PW wiederhergestellt"; fi
+    for k in "$MARKE" "$MARKE3"; do
+        for p in $(grep -lsxF "$k" /etc/pam.d/* || true); do
+            sed -i "/^$k\$/,+2d" "$p"
+            echo "$p wiederhergestellt"
+        done
+    done
+}
+case $keyring in
+pruefen) if braucht_schluesselbund "$(anmelder)"; then echo "$PAM"; elif braucht_kwallet "$(anmelder)"; then echo "$KPAM"; elif braucht_passwd; then echo "$PW"; else exit 1; fi; exit ;;
+weg) schluesselbund_weg; exit ;;
+an)
+    kwallet "$(anmelder)"
+    r=0; schluesselbund "$(anmelder)" || r=$?
+    [ $r = 0 ] || echo "Schluesselbund: $GRUND" >&2
+    [ $r -lt 2 ] || exit 1
+    passwd_mit
+    echo "Fragt er danach weiter, hat der alte Schluesselbund ein anderes Passwort als die Anmeldung. Dann es angleichen: mit seahorse, auf Gentoo auch alya-schluesselbund,"
+    echo "oder neu anfangen (darin gespeicherte Passwoerter sind dann weg): mv ~/.local/share/keyrings ~/.local/share/keyrings.alt"
+    exit ;;
+esac
+
+if [ $undo = 1 ]; then
+    schluesselbund_weg
+    [ -f "$CONF.vor-alya" ] || [ -f "$BASE/vorher" ] || echo "Nichts rueckgaengig zu machen."
+    [ -f "$CONF.vor-alya" ] && mv -f "$CONF.vor-alya" "$CONF" && echo "$CONF wiederhergestellt"
+    if systemd && [ -f "$BASE/vorher" ]; then
+        old=$(cat "$BASE/vorher")
+        systemctl disable greetd.service
+        # leer: vorher gab es keinen Login-Manager
+        [ -z "$old" ] || systemctl enable --force "$old"
+        if [ -s "$BASE/vorher-ziel" ]; then systemctl set-default "$(cat "$BASE/vorher-ziel")" >/dev/null 2>&1 || true; fi
+        rm -f "$BASE/vorher" "$BASE/vorher-ziel"
+        echo "Ab dem naechsten Neustart wieder ${old:-ohne Login-Manager}"
+    elif ! systemd && openrc && [ -f "$BASE/vorher" ]; then
+        for s in $(aktiv); do rc-update del "$s" default; done
+        for s in $(cat "$BASE/vorher"); do rc-update add "$s" default; done
+        if [ -f "$DM.vor-alya" ]; then mv -f "$DM.vor-alya" "$DM"; fi
+        rm -f "$BASE/vorher"
+        echo "Ab dem naechsten Neustart wieder wie vorher"
+    fi
+    exit
+fi
+
+command -v greetd >/dev/null || { echo "greetd fehlt. Arch: pacman -S greetd, Gentoo: emerge gui-libs/greetd gui-libs/display-manager-init" >&2; exit 1; }
+[ -x "$HERE/alya-wmaker-greetd" ] || { echo "$HERE/alya-wmaker-greetd fehlt" >&2; exit 1; }
+# Der Benutzer, unter dem greetd den Anmeldebildschirm laufen laesst; heisst je nach System anders.
+who=
+for u in "$(sed -n 's/^ *user *= *"\(.*\)".*/\1/p' "$CONF" 2>/dev/null | tail -n 1)" greeter greetd _greetd; do
+    if [ -n "$u" ] && [ "$u" != root ] && id "$u" >/dev/null 2>&1; then who=$u; break; fi
+done
+[ -n "$who" ] || { echo "Kein Benutzer fuer den Anmeldebildschirm gefunden (greeter, greetd)" >&2; exit 1; }
+[ -n "$users" ] || users=${SUDO_USER:-${DOAS_USER:-}}
+
+install -d -m 755 "$BASE" "$BASE/looks"
+install -d -m 700 -o "$who" -g "$(id -gn "$who")" "$BASE/state"
+for u in $users; do
+    [ "$u" != root ] || continue
+    id "$u" >/dev/null
+    install -d -m 755 -o "$u" -g "$(id -gn "$u")" "$BASE/looks/$u"
+    echo "$u: Window Maker legt sein Aussehen nach $BASE/looks/$u"
+done
+
+vt=$(sed -n 's/^ *vt *= *//p' "$CONF" 2>/dev/null | head -n 1)
+# Gentoo: der Dienst display-manager prueft diese Konsole, auf 1 wartet dort schon getty.
+if ! systemd && [ -e /etc/init.d/display-manager ]; then
+    vt=$(sed -n 's/^ *CHECKVT=["'"'"']*\([0-9]*\).*/\1/p' "$DM" 2>/dev/null | tail -n 1)
+    vt=${vt:-7}
+fi
+mkdir -p "$(dirname "$CONF")"
+if [ -f "$CONF" ] && ! grep -q alya-wmaker-greetd "$CONF"; then cp -p "$CONF" "$CONF.vor-alya"; fi
+cat > "$CONF" <<C
+# Von alya-wmaker-greetd-setup geschrieben. Vorher: $CONF.vor-alya
+[terminal]
+vt = ${vt:-1}
+
+[default_session]
+command = "$HERE/alya-wmaker-greetd-session"
+user = "$who"
+C
+echo "$CONF geschrieben (Benutzer $who)"
+schluesselbund greetd || true
+kwallet greetd
+passwd_mit
+if [ $enable = 0 ]; then
+    echo "Der Login-Manager ist noch der alte. Umstellen: $0 --enable"
+elif systemd; then
+    # Ohne Login-Manager fehlt der Link.
+    old=$(basename "$(readlink /etc/systemd/system/display-manager.service 2>/dev/null)")
+    if [ "$old" != greetd.service ]; then
+        echo "$old" > "$BASE/vorher"
+        systemctl get-default > "$BASE/vorher-ziel" 2>/dev/null || true
+        [ -z "$old" ] || systemctl disable "$old"
+    fi
+    systemctl enable --force greetd.service
+    systemctl set-default graphical.target >/dev/null 2>&1 || true
+    echo "Ab dem naechsten Neustart meldet dich alya-wmaker-greetd an. Zurueck: $0 --undo"
+elif openrc && { [ -e /etc/init.d/display-manager ] || [ -e /etc/init.d/greetd ]; }; then
+    [ -f "$BASE/vorher" ] || aktiv > "$BASE/vorher"
+    for s in $(aktiv); do rc-update del "$s" default; done
+    if [ -e /etc/init.d/greetd ]; then
+        rc-update add greetd default
+    else
+        [ ! -f "$DM" ] || [ -f "$DM.vor-alya" ] || cp -p "$DM" "$DM.vor-alya"
+        printf 'CHECKVT=%s\nDISPLAYMANAGER="greetd"\n' "$vt" > "$DM"
+        rc-update add display-manager default
+        # Eine Angabe in rc.conf hat Vorrang.
+        if grep -qs '^ *DISPLAYMANAGER=' /etc/rc.conf; then echo "ACHTUNG: DISPLAYMANAGER steht auch in /etc/rc.conf und geht vor. Bitte dort entfernen." >&2; fi
+    fi
+    # Ohne elogind gibt es fuer den Anmeldebildschirm keinen Zugriff auf Grafikkarte und Tastatur.
+    if [ -e /etc/init.d/elogind ]; then rc-update add elogind boot; else echo "ACHTUNG: elogind fehlt" >&2; fi
+    if [ -e /etc/init.d/dbus ]; then rc-update add dbus default; fi
+    echo "Ab dem naechsten Neustart meldet dich alya-wmaker-greetd an. Zurueck: $0 --undo"
+else
+    echo "Hier bitte selbst umstellen: den bisherigen Login-Manager abschalten und greetd einschalten." >&2
+    exit 1
+fi

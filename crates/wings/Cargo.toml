@@ -1,0 +1,13 @@
+[package]
+name = "wings"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Small Wayland toolkit for Window Maker Alya's own programs"
+
+[dependencies]
+wmcommon = { path = "../wmcommon" }
+smithay-client-toolkit = { version = "0.20", default-features = false, features = ["xkbcommon"] }
+wayland-client = "0.31"
+libc = "0.2"
+rustix = { version = "1", features = ["event"] }
