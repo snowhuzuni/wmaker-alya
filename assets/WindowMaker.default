@@ -255,6 +255,8 @@
 	WindowCaptureKey = "Mod1+Print";
 	PartialCaptureKey = Print;
 	ScreenshotWindow = Yes;
+	LucynaShotKey = "Mod4+Print";
+	LucynaRecordKey = "Mod4+Shift+R";
 	PartialCaptureKey2 = "Mod4+Shift+S";
 	Launcher = YES;
 	Volumes = YES;

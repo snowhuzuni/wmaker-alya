@@ -113,6 +113,8 @@ struct Chibi {
 impl Chibi {
     fn figure(&self) -> usize {
         let t = self.set.text("Figure");
+        // Until 2026-12-23 the figure Elfin has now in every style was a style of its own.
+        let t = t.trim_end_matches("Model");
         FIGURES.iter().position(|f| f.1 == t).unwrap_or(0)
     }
     fn place(&self) -> usize {

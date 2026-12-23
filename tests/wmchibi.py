@@ -15,7 +15,7 @@ def tile(name): x, y = pos(); i = shot("t").crop((x, y, x + 64, y + 64)); i.resi
 def click(b=1): x, y = pos(); w(f"click {x + 32} {y + 25} {b}")
 def cheers(i):
     "1 while no hand is on the keyboard: then they are up in the air"
-    b = i.crop((10, 50, 54, 59)).tobytes(); return int(not any(b[k:k + 3] in (b"\xfe\xe2\xd6", b"\xf6\xdc\xd8", b"\xda\xae\x98") for k in range(0, len(b), 3)))
+    b = i.crop((10, 50, 54, 60)).tobytes(); return int(not any(b[k:k + 3] in (b"\xfe\xe2\xd6", b"\xf6\xdc\xd8", b"\xda\xae\x98", b"\xe4\xbc\xc0", b"\xc0\x90\x80") for k in range(0, len(b), 3)))
 def saved(): f = w.tmp / "GNUstep/Defaults/wmchibi"; return f.read_text() if f.exists() else ""
 def choose(row, sub=None, name="menue"):
     # Rows are 23 high; the title comes first.

@@ -97,6 +97,20 @@ pub fn serve(l: &Loader) {
 }
 
 impl State {
+    /// Starts Lucyna Shot, which is installed on its own. The session does not always look into ~/.local/bin.
+    pub fn lucyna_shot(&mut self, film: bool) {
+        let home = wmcommon::desktop::home().join(".local/bin");
+        let path = std::env::var_os("PATH").unwrap_or_default();
+        let p = std::env::split_paths(&path).chain([home]).map(|d| d.join("lucyna-shot")).find(|p| p.is_file());
+        match p {
+            Some(p) => self.spawn(&format!("exec {} {}", crate::state::shell_quote(&p.to_string_lossy()), if film { "-R region" } else { "-r" })),
+            None => {
+                self.osd = Some((tr("Lucyna Shot ist nicht installiert", "Lucyna Shot is not installed").into(), Instant::now() + Duration::from_millis(1800)));
+                self.dirty = true;
+            }
+        }
+    }
+
     /// Once the time has come; counts down until then.
     pub fn shot_tick(&mut self, now: Instant) {
         let Some(p) = &self.shot_plan else { return };

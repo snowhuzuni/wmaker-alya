@@ -40,6 +40,8 @@ pub enum KeyAct {
     Shot,
     ShotWindow,
     ShotPick,
+    /// Lucyna Shot, our Spectacle: a picture or, if true, a film
+    Lucyna(bool),
     ClipMenu,
     NoteMenu,
     Saver,
@@ -172,6 +174,8 @@ impl Config {
             ("WindowCaptureKey", ShotWindow),
             ("PartialCaptureKey", ShotPick),
             ("PartialCaptureKey2", ShotPick),
+            ("LucynaShotKey", Lucyna(false)),
+            ("LucynaRecordKey", Lucyna(true)),
             ("ClipboardKey", ClipMenu),
             ("NotificationsKey", NoteMenu),
             ("SaverKey", Saver),
@@ -203,6 +207,10 @@ impl Config {
         let stamp = std::fs::metadata(&path).and_then(|m| m.modified()).ok();
         // Panels take the colours of the theme, as wmshot and WPrefs do.
         wmcommon::palette::follow(&p);
+        // The login screen shows the looks of others and has nobody to tell.
+        if let Some(d) = crate::apptheme::config().filter(|_| !cfg!(test) && !std::env::args().any(|a| a.starts_with("--greeter"))) {
+            crate::apptheme::write(&d.join("wmaker-alya/theme.ini"), &wmcommon::palette::export(&p));
+        }
         Config {
             title_font: font("WindowTitleFont"),
             icon_font: font("IconTitleFont"),

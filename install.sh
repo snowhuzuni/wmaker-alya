@@ -5,7 +5,7 @@ set -eu
 cd "$(dirname "$0")"
 PREFIX=${PREFIX:-$HOME/.local}
 T=${CARGO_TARGET_DIR:-target}
-BINS="wmaker-alya wmclock wmmoon wmchibi wmcpuwatch wmram wmgpu wmdisk wmtemp wmtape wmwalk wmamp wmifinfo wmacpi wmarchup wmalsamixer wmsound wmbright wmsystemtray wmwireless wmvolume wmlock wprefs wmshare wmshot alya-wmaker-greetd"
+BINS="wmaker-alya wmclock wmmoon wmweather wmchibi wmcpuwatch wmram wmgpu wmdisk wmtemp wmtape wmwalk wmamp wmifinfo wmacpi wmarchup wmalsamixer wmsound wmbright wmsystemtray wmwireless wmvolume wmlock wprefs wmshare wmshot alya-wmaker-greetd"
 SCRIPTS="wmaker-alya-session alya-wmaker-greetd-session alya-wmaker-greetd-setup alya-wmaker-nvidia-setup"
 DESK="$PREFIX/share/applications/wmaker-alya.desktop"
 SHOT="$PREFIX/share/applications/wmshot.desktop"

@@ -41,7 +41,7 @@ pub const SAVER: usize = 12;
 const TUBE: Rect = (34, TOP + 32, 320, 200);
 pub const DIALOG: Rect = ((W - 400) / 2, 150, 400, 210);
 
-const KEYS: [(&str, &str, &str); 50] = [
+const KEYS: [(&str, &str, &str); 52] = [
     ("RootMenuKey", "Hauptmenü öffnen", "Open applications menu"),
     ("WindowListKey", "Fensterliste öffnen", "Open window list"),
     ("WindowMenuKey", "Fenstermenü öffnen", "Open window commands menu"),
@@ -55,6 +55,8 @@ const KEYS: [(&str, &str, &str); 50] = [
     ("ExitKey", "Abmelden (Window Maker beenden)", "Log out (exit Window Maker)"),
     ("PartialCaptureKey", "Bildschirmfoto: Bereich oder Fenster wählen", "Screenshot: pick an area or window"),
     ("PartialCaptureKey2", "Bildschirmfoto: Bereich oder Fenster, zweite Taste", "Screenshot: area or window, second key"),
+    ("LucynaShotKey", "Lucyna Shot: Bereich fotografieren", "Lucyna Shot: capture an area"),
+    ("LucynaRecordKey", "Lucyna Shot: Bereich filmen, noch einmal beendet", "Lucyna Shot: record an area, again to stop"),
     ("ScreenCaptureKey", "Bildschirmfoto: alles", "Screenshot: everything"),
     ("WindowCaptureKey", "Bildschirmfoto: aktives Fenster", "Screenshot: focused window"),
     ("ClipboardKey", "Verlauf der Zwischenablage", "Clipboard history"),

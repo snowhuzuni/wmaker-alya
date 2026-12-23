@@ -68,6 +68,8 @@ Optionen: `--size 1600x900`, `--exec BEFEHL`. Tastaturlayout: `XKB_DEFAULT_LAYOU
 | Clip in der Mitte ziehen | verschieben, samt seiner Symbole (die Ecken wechseln die Arbeitsfläche) |
 | Doppelklick auf den Clip | seine Symbole ein- und ausklappen |
 | Druck, Super+Umschalt+S | Bildschirmfoto: Bereich ziehen, Fenster anklicken oder Eingabetaste für den ganzen Bildschirm |
+| Super+Druck | Lucyna Shot (Spectacle ohne Plasma): Bereich fotografieren, markieren, speichern |
+| Super+Umschalt+R | Lucyna Shot: Bereich filmen; noch einmal beendet die Aufnahme |
 | Umschalt+Druck / Alt+Druck | sofort alles / das aktive Fenster |
 | Super+Q | aktives Fenster schließen |
 | Super+E | Dateimanager öffnen: der in WPrefs → Sonstiges gewählte, sonst der des Systems |
@@ -76,6 +78,8 @@ Optionen: `--size 1600x900`, `--exec BEFEHL`. Tastaturlayout: `XKB_DEFAULT_LAYOU
 | Tasten für Lautstärke und Helligkeit | ändern in 5er-Schritten, mit Anzeige, auch bei gesperrtem Bildschirm |
 | Tasten für Wiedergabe, Stopp, vor, zurück | steuern das Programm, das gerade spielt (MPRIS: Browser, Spotify, VLC …), auch bei gesperrtem Bildschirm |
 | Zwei Finger auf dem Touchpad auseinander | gehen an das Programm unter dem Zeiger, zum Beispiel Zoomen im Browser |
+
+**Lucyna Shot** ist ein eigenes Programm aus der Lucyna-Suite und steht neben `wmshot`, das Vorgabe bleibt. Einzeln installieren: im Ordner der Suite `./install.sh --nur-shot`. Beide Tasten stehen in WPrefs → Tastenkürzel. Lucyna Shot sieht hier aus wie Window Maker und nimmt Farben und Schrift vom gewählten Theme, auch bei einem Wechsel im laufenden Fenster (dafür schreibt Window Maker `~/.config/wmaker-alya/theme.ini`). Abschalten: Lucyna Shot → Einstellungen, Seite für das Aussehen.
 
 Bildschirmfotos landen in `~/Bilder/Bildschirmfotos` und in der Zwischenablage. Nach Druck oder Super+Umschalt+S zeigt
 `wmshot` das Bild: markieren (Stift, Textmarker, Linie, Pfeil, Rechteck, Ellipse, Text, Nummern), verpixeln, zuschneiden,
@@ -206,6 +210,10 @@ Alles davon lässt sich unter „Meldungen und Anzeigen“ und „Arbeitsfläche
 - **wmmoon:** der Mond, wie er heute steht, darunter der beleuchtete Teil in Prozent und `+` (nimmt zu) oder `-` (nimmt ab). Klick öffnet den Monat mit allen Phasen, dem nächsten Vollmond und Neumond;
   Pfeile, Mausrad und Pfeiltasten blättern wie beim Kalender. Im Menü (Rechtsklick) stehen „Südhalbkugel“ und „Sterne funkeln“. Alles ist aus dem Datum berechnet, ohne Internet; die Zeiten stimmen auf etwa eine Viertelstunde.
   Zweiter Klick, Klick daneben oder Esc schließt ihn. Mit `-exe BEFEHL` startet der Klick stattdessen dieses Programm.
+- **wmweather:** das Wetter als kleines bewegtes Bild, darunter die Temperatur. Rechtsklick → „Stadt oder Ort eingeben…“: Name, Postleitzahl oder Koordinaten, Eingabetaste sucht, noch einmal Eingabetaste übernimmt.
+  Unter dem Himmel steht, je nach Einwohnerzahl, ein einzelnes Haus, ein Dorf mit Kirche, eine Kleinstadt, eine Großstadt oder eine Millionenstadt mit Fernsehturm; Lichter gehen an und aus, Autos fahren. Ohne bekannte Einwohnerzahl (auch bei Koordinaten) ist es das Haus.
+  Klick öffnet die nächsten fünf Tage. Im Menü stehen auch „Animationen testen“ (alle 13, auch bei Nacht oder nacheinander; das Mausrad blättert), „Ortsgröße testen“, „Fahrenheit“ und „Animation“. Beim Testen steht „TEST“ statt der Temperatur.
+  Die Daten kommen alle 15 Minuten von Open-Meteo.com (ohne Konto, braucht `curl` oder `wget`). Gesendet wird nur die auf etwa einen Kilometer gerundete Position, beim Suchen der eingetippte Name. Ohne Ort fragt das Programm nichts ab.
 - **wmchibi:** eine Pixel-Begleiterin am Schreibtisch, die tippt, liest, nachdenkt, sich streckt und nachts schläft. Ein Linksklick lässt sie jubeln, ein Rechtsklick öffnet das Menü (ein Mittelklick auch, für ältere Versionen von Window Maker Alya). Darin
   stehen „Figur“ (Alya, Elfin, Elfin Deus Ex, Elfin Weihnachten, Elfin Panzerhaube ohne und mit Brille, dazu alle fünf mit dunklerer Haut), „Szene“ (passend, Büro, Bunker, Winter, Blade Runner, Night City, KV-1), „Gesicht“ (von selbst wechselnd oder fest: fröhlich, knifflig, stolz, genervt, verlegen …), „Animation“ und „Beenden“ (der Platz im Dock bleibt, ein Doppelklick darauf startet sie wieder; ganz entfernen: Strg+Rechtsklick → „Beenden und entfernen“). Sie läuft für sich und zeigt nichts vom Rechner an; alles ist gezeichnet, ohne Bilddateien.
 - **wmwireless:** oben WLAN (NetworkManager), unten Bluetooth (BlueZ). Klick auf WLAN öffnet ein Fenster mit allen Netzen in Reichweite
@@ -281,6 +289,8 @@ Java-Programme benutzen. Ohne diese Dockapp gibt es kein Tray.
     python3 tests/cpu_rows.py ORDNER             # wmcpuwatch mit 4 bis 64 Threads
     python3 tests/file_manager.py ORDNER         # Dateimanager in WPrefs wählen
     python3 tests/clock_calendar.py ORDNER       # Kalender von wmclock
+    python3 tests/lucyna_shot.py ORDNER [PROGRAMM]  # Tasten für Lucyna Shot
+    python3 tests/wmweather.py ORDNER            # Wetter mit nachgestelltem Server: Ort, Menü, Tests, offline
     python3 tests/wmmoon.py ORDNER               # Mondphasen zu festen Zeiten, Monat, Menü
     python3 tests/wmchibi.py ORDNER              # Pixel-Begleiterin: Bewegung, jede Figur und Szene im Menü
     python3 tests/wprefs_theme.py ORDNER         # WPrefs in dunklen und hellen Themes

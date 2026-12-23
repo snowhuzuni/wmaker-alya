@@ -154,6 +154,35 @@ pub fn follow(p: &Prefs) {
     NOW.with(|n| *n.borrow_mut() = Palette { colors, face, faces: HashMap::new() });
 }
 
+/// The colours in use as a small file, for programs that are not ours (Lucyna Shot). Call after `follow`.
+pub fn export(p: &Prefs) -> String {
+    let c = colors();
+    let button = NOW.with(|n| n.borrow().face.as_ref().map(average)).unwrap_or(c.back);
+    let title = average(&p.texture("FTitleBack"));
+    let list = [
+        ("back", c.back),
+        ("ink", c.ink),
+        ("off", c.off),
+        ("soft", c.soft),
+        ("light", c.light),
+        ("dark", c.dark),
+        ("select", c.select),
+        ("select_ink", c.select_ink),
+        ("field", c.field),
+        ("field_ink", c.field_ink),
+        ("button", button),
+        ("warn", c.warn),
+        ("title", title),
+        ("title_ink", readable(p.color("FTitleColor"), title)),
+    ];
+    let (family, px, bold, italic) = crate::text::font_parts(p.st("DialogFont"));
+    let mut t = String::from("# Written by Window Maker Alya with every change of the theme\n[Colors]\n");
+    for (k, v) in list {
+        t += &format!("{k}=#{:06x}\n", v & 0xffffff);
+    }
+    t + &format!("\n[Font]\nfamily={family}\nsize={}\nbold={bold}\nitalic={italic}\n", px.clamp(9, 15))
+}
+
 /// The colour for text on this surface, or black or white where it could not be read.
 pub fn legible(ink: u32, on: &Texture) -> u32 {
     readable(ink, average(on))
@@ -183,6 +212,15 @@ mod tests {
     #[test]
     fn shipped_settings_are_plain() {
         assert_eq!(colors_of(&Prefs::new(&Pl::Dict(vec![]))).0, PLAIN);
+    }
+    #[test]
+    fn other_programs_get_the_colours() {
+        let p = Prefs::new(&Pl::Dict(vec![]));
+        follow(&p);
+        let t = export(&p);
+        for l in ["back=#aaaaaa", "ink=#000000", "field=#ffffff", "title=#000000", "title_ink=#ffffff", "family=Sans", "size=12", "bold=false"] {
+            assert!(t.lines().any(|x| x == l), "{l} in\n{t}");
+        }
     }
     #[test]
     fn every_style_is_readable() {

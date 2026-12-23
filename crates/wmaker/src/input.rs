@@ -617,7 +617,7 @@ impl State {
                                 matches!(
                                     w.app_id.as_str(),
                                     "dockapp.wmsystemtray" | "dockapp.wmalsamixer" | "dockapp.wmacpi" | "dockapp.wmwireless" | "dockapp.wmsound" | "dockapp.wmvolume"
-                                        | "dockapp.wmgpu" | "dockapp.wmtape" | "dockapp.wmwalk" | "dockapp.wmamp" | "dockapp.wmdisk" | "dockapp.wmtemp" | "dockapp.wmmoon" | "dockapp.wmchibi"
+                                        | "dockapp.wmgpu" | "dockapp.wmtape" | "dockapp.wmwalk" | "dockapp.wmamp" | "dockapp.wmdisk" | "dockapp.wmtemp" | "dockapp.wmmoon" | "dockapp.wmweather" | "dockapp.wmchibi"
                                 )
                             }) =>
                     {
@@ -955,6 +955,7 @@ impl State {
             KeyAct::FocusPrev => self.switch(-1),
             KeyAct::Shot => self.screenshot(None, false, false),
             KeyAct::ShotPick => self.start_shot(false, self.cfg.flag("ScreenshotWindow")),
+            KeyAct::Lucyna(film) => self.lucyna_shot(film),
             KeyAct::Saver => self.start_saver(),
             KeyAct::ClipMenu => {
                 let l = self.clip_menu();

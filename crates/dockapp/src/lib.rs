@@ -258,6 +258,10 @@ impl Window {
             *w = None;
         }
     }
+    pub fn is_open(&self) -> bool {
+        self.reap();
+        self.0.lock().unwrap().is_some()
+    }
     fn end(&self) -> bool {
         self.reap();
         self.0.lock().unwrap().take().map(|mut c| (c.kill(), c.wait())).is_some()

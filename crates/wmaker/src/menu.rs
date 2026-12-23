@@ -764,10 +764,11 @@ fn prompts() {
 }
 
 /// The dockapps that come with this program; each one also needs its category in dockapps.txt.
-fn own_dockapps() -> [(&'static str, &'static str); 19] {
+fn own_dockapps() -> [(&'static str, &'static str); 20] {
     [
         ("wmclock", tr("Uhr", "Clock")),
         ("wmmoon", tr("Mondphase", "Moon phase")),
+        ("wmweather", tr("Wetter", "Weather")),
         ("wmchibi", tr("Pixel-Begleiterin", "Pixel companion")),
         ("wmcpuwatch", tr("Prozessorlast", "CPU load")),
         ("wmram", tr("Arbeitsspeicher", "Memory")),

@@ -122,6 +122,13 @@ impl Pen {
         self.0.close_path();
         let _ = self.0.fill();
     }
+    /// Whatever `f` draws has its origin at `(x, y)`.
+    pub fn at(&self, x: f64, y: f64, f: impl FnOnce()) {
+        let _ = self.0.save();
+        self.0.translate(x, y);
+        f();
+        let _ = self.0.restore();
+    }
     /// Keeps everything `f` draws inside a rounded box.
     pub fn inside(&self, (x, y, w, h): (f64, f64, f64, f64), r: f64, f: impl FnOnce()) {
         let _ = self.0.save();
