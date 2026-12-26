@@ -155,9 +155,9 @@ impl State {
         plain && self.win(id).is_some_and(|w| !w.framed && !w.full && !w.dockapp) && self.x_covers(x, w, h)
     }
     fn x_names(&mut self, x: &X11Surface) {
-        let (title, mut class) = (x.title(), x.class());
+        let (title, mut class) = (no_nul(&x.title()), no_nul(&x.class()));
         if class.is_empty() {
-            class = if x.instance().is_empty() { title.clone() } else { x.instance() };
+            class = Some(no_nul(&x.instance())).filter(|i| !i.is_empty()).unwrap_or_else(|| title.clone());
         }
         if let Some(w) = self.x_win(x) {
             w.title = title;
@@ -165,6 +165,11 @@ impl State {
         }
         self.dirty = true;
     }
+}
+
+/// X11 text may contain NUL bytes, Wayland text must not: sending it on would end the whole session.
+fn no_nul(s: &str) -> String {
+    s.trim_end_matches('\0').replace('\0', " ")
 }
 
 impl XWaylandShellHandler for State {
