@@ -166,7 +166,7 @@ impl Complaints {
 fn complain(m: String) {
     thread_local!(static SAID: std::cell::RefCell<Complaints> = Default::default());
     if let Some(l) = SAID.with(|s| s.borrow_mut().line(m, std::time::Instant::now())) {
-        eprintln!("wmaker: {l}");
+        wmcommon::log!("{l}");
     }
 }
 
@@ -258,10 +258,10 @@ pub fn attach(h: &LoopHandle<'static, State>, src: Sources) -> Result<(), String
             }
             SessionEvent::ActivateSession => {
                 if d.libinput.resume().is_err() {
-                    eprintln!("wmaker: input devices did not come back");
+                    wmcommon::log!("input devices did not come back");
                 }
                 if let Err(e) = d.manager.lock().activate(false) {
-                    eprintln!("wmaker: {e}");
+                    wmcommon::log!("{e}");
                 }
                 d.heads.values_mut().for_each(|h| h.waiting = false);
                 d.active = true;
@@ -365,7 +365,7 @@ impl Drm {
 
     pub fn change_vt(&mut self, n: i32) {
         if let Err(e) = self.session.change_vt(n) {
-            eprintln!("wmaker: console {n}: {e}");
+            wmcommon::log!("console {n}: {e}");
         }
     }
 
@@ -402,7 +402,7 @@ impl Drm {
                 Err(e) => e.to_string(),
             };
             let Some(next) = spare.next() else { return Err(e) };
-            eprintln!("wmaker: {}: {}x{}@{:.3}: {e}", output.name(), mode.size().0, mode.size().1, hz(&mode) as f64 / 1000.0);
+            wmcommon::log!("{}: {}x{}@{:.3}: {e}", output.name(), mode.size().0, mode.size().1, hz(&mode) as f64 / 1000.0);
             mode = next;
             output.change_current_state(Some(Mode::from(mode)), None, None, None);
         };
@@ -410,8 +410,8 @@ impl Drm {
         let dpi = if mw > 0 { mode.size().0 as f64 * 25.4 / mw as f64 } else { 96.0 };
         let vrr_able = surface.with_compositor(|s| matches!(s.vrr_supported(c.handle()), Ok(VrrSupport::Supported)));
         let direct = self.direct(&surface);
-        eprintln!(
-            "wmaker: {}: {}x{}@{:.3}, adaptive refresh {}",
+        wmcommon::log!(
+            "{}: {}x{}@{:.3}, adaptive refresh {}",
             output.name(),
             mode.size().0,
             mode.size().1,
@@ -429,7 +429,7 @@ impl State {
         let Some(Backend::Drm(d)) = &mut self.backend else { return };
         let events: Vec<DrmScanEvent> = match d.scanner.scan_connectors(d.manager.device()) {
             Ok(r) => r.into_iter().collect(),
-            Err(e) => return eprintln!("wmaker: monitors: {e}"),
+            Err(e) => return wmcommon::log!("monitors: {e}"),
         };
         for e in events {
             let Some(Backend::Drm(d)) = &mut self.backend else { return };
@@ -442,19 +442,19 @@ impl State {
                 }),
                 DrmScanEvent::Connected { connector, crtc } => {
                     if crtc.is_none() {
-                        eprintln!("wmaker: {}: no free CRTC", connector_name(&connector));
+                        wmcommon::log!("{}: no free CRTC", connector_name(&connector));
                     }
                     None
                 }
             };
             if let Some(h) = crtc.and_then(|c| d.heads.remove(&c)) {
-                eprintln!("wmaker: {}: gone", h.output.name());
+                wmcommon::log!("{}: gone", h.output.name());
                 let o = h.output.clone();
                 // Switches the CRTC off before anything else needs it.
                 drop(h);
                 // The others may have had to make do with less memory bandwidth.
                 if let Err(e) = d.manager.lock().try_to_restore_modifiers::<_, Element>(&mut d.renderer, &DrmOutputRenderElements::default()) {
-                    eprintln!("wmaker: {e}");
+                    wmcommon::log!("{e}");
                 }
                 self.remove_screen(&o);
             }
@@ -493,7 +493,7 @@ impl State {
                     if h.output.current_mode() != Some(Mode::from(m)) {
                         match h.surface.use_mode::<_, Element>(m, &mut d.renderer, &DrmOutputRenderElements::default()) {
                             Ok(()) => h.output.change_current_state(Some(Mode::from(m)), None, None, None),
-                            Err(e) => eprintln!("wmaker: {}: {e}", h.output.name()),
+                            Err(e) => wmcommon::log!("{}: {e}", h.output.name()),
                         }
                         self.layout();
                     }
@@ -501,8 +501,8 @@ impl State {
                 None if conf.disabled => {}
                 None => match d.connect(&c, crtc, &conf) {
                     Ok(Some((o, s))) => self.add_screen(o, s, rank(&c)),
-                    Ok(None) => eprintln!("wmaker: {}: no usable mode", connector_name(&c)),
-                    Err(e) => eprintln!("wmaker: {}: {e}", connector_name(&c)),
+                    Ok(None) => wmcommon::log!("{}: no usable mode", connector_name(&c)),
+                    Err(e) => wmcommon::log!("{}: {e}", connector_name(&c)),
                 },
             }
         }
@@ -546,7 +546,7 @@ impl State {
                 match h.surface.with_compositor(|c| c.use_vrr(vrr)) {
                     Ok(()) => h.vrr = vrr,
                     Err(e) => {
-                        eprintln!("wmaker: {}: adaptive refresh: {e}", h.output.name());
+                        wmcommon::log!("{}: adaptive refresh: {e}", h.output.name());
                         h.vrr_able = false;
                     }
                 }
@@ -616,7 +616,7 @@ impl State {
                     ..Default::default()
                 };
                 if let Err(e) = k.set_xkb_config(self, x) {
-                    eprintln!("wmaker: keyboard layout \"{layout}\": {e}");
+                    wmcommon::log!("keyboard layout \"{layout}\": {e}");
                 }
                 self.xkb = want;
             }

@@ -92,7 +92,7 @@ pub fn start(l: &Loader) -> Awake {
     let out = l.sender();
     std::thread::spawn(move || {
         let wishes = Wishes::default();
-        let mut bus = connect(&wishes).map_err(|e| eprintln!("wmaker: screen saver service: {e}")).ok();
+        let mut bus = connect(&wishes).map_err(|e| wmcommon::log!("screen saver service: {e}")).ok();
         while rx.recv().is_ok() {
             if bus.is_none() {
                 bus = connect(&wishes).ok();

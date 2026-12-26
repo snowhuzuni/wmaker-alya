@@ -245,7 +245,7 @@ impl State {
                     return;
                 }
                 if let Err(e) = store(&d, &look) {
-                    eprintln!("wmaker: look of the login screen: {}: {e}", d.display());
+                    wmcommon::log!("look of the login screen: {}: {e}", d.display());
                 }
             });
         }

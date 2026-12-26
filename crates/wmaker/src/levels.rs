@@ -142,7 +142,7 @@ impl State {
             Ok(value) if self.cfg.flag("LevelDisplay") => self.level = Some(Level { kind, value, until: Instant::now() + Duration::from_millis(1300) }),
             Ok(_) => return,
             Err(e) => {
-                eprintln!("wmaker: {e}");
+                wmcommon::log!("{e}");
                 let t = if kind == Kind::Light { e } else { tr("Die Lautstärke lässt sich nicht ändern", "The volume cannot be changed").into() };
                 self.osd = Some((t, Instant::now() + Duration::from_secs(2)));
             }

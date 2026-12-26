@@ -548,7 +548,7 @@ impl State {
                 self.panel = None;
                 if on != self.cfg.flag("SaveSessionOnExit") {
                     if let Err(e) = self.cfg.update(&Pl::Dict(vec![("SaveSessionOnExit".into(), Pl::s(if on { "YES" } else { "NO" }))])) {
-                        eprintln!("wmaker: {e}");
+                        wmcommon::log!("{e}");
                     }
                 }
                 self.power(p);

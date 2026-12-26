@@ -417,7 +417,7 @@ impl State {
             let src = Rectangle::<f64, Logical>::from_size((b.pw as f64, b.ph as f64).into());
             match MemoryRenderBufferRenderElement::from_buffer(r, at.to_f64(), &b.mem, None, Some(src), Some(size.into()), kind) {
                 Ok(e) => v.push(e.into()),
-                Err(e) => eprintln!("wmaker: upload: {e}"),
+                Err(e) => wmcommon::log!("upload: {e}"),
             }
         };
         for piece in scene {

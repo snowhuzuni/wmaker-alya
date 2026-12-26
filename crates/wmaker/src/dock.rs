@@ -62,7 +62,7 @@ for d in /usr/libexec /usr/lib /usr/lib64 /usr/lib/polkit-gnome /usr/lib/mate-po
         [ ! -x "$d/$n" ] || exec "$d/$n"
     done
 done
-echo "wmaker: no polkit agent found, programs cannot ask for the password. Install polkit-gnome." >&2"#;
+echo "$(date "+%F %T") wmaker: no polkit agent found, programs cannot ask for the password. Install polkit-gnome." >&2"#;
 
 /// The login (PAM) starts and unlocks gnome-keyring, but it ends after two minutes if no session reports to it.
 /// The first program that needs it later would then ask for the password. Without a running one this does nothing.
@@ -191,7 +191,7 @@ impl State {
             Ok(s) => match Pl::parse(&s) {
                 Ok(p @ Pl::Dict(_)) => p,
                 _ => {
-                    eprintln!("wmaker: {} is damaged, not saving", path.display());
+                    wmcommon::log!("{} is damaged, not saving", path.display());
                     return;
                 }
             },
@@ -258,7 +258,7 @@ impl State {
             pl.set("LauncherRecent", Pl::Arr(self.recent.iter().map(Pl::s).collect()));
         }
         if let Err(e) = config::write_atomic(&path, &pl.write()) {
-            eprintln!("wmaker: {e}");
+            wmcommon::log!("{e}");
         }
     }
 
@@ -994,11 +994,12 @@ impl State {
     fn export_env(&mut self) {
         if self.is_drm() {
             // Portals left from another desktop would go on with its settings; they start again when needed.
+            // Patterns, as systemctl stops nothing at all when one of several names does not exist.
             // The target tells user services that a graphical session is running.
             self.spawn(
                 // Without systemd (OpenRC) D-Bus starts the portals itself and only needs the environment.
                 "[ -d /run/systemd/system ] && s=--systemd; dbus-update-activation-environment $s WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP XDG_SESSION_TYPE XDG_MENU_PREFIX QT_QPA_PLATFORMTHEME XCURSOR_THEME XDG_CONFIG_DIRS TERMINAL; \
-                 [ -n \"$s\" ] && { systemctl --user stop xdg-desktop-portal.service xdg-desktop-portal-wlr.service xdg-desktop-portal-gtk.service plasma-xdg-desktop-portal-kde.service; systemctl --user start wmaker-alya-session.target; } 2>/dev/null",
+                 [ -n \"$s\" ] && { systemctl --user stop 'xdg-desktop-portal*.service' 'plasma-xdg-desktop-portal*.service'; systemctl --user start wmaker-alya-session.target; } 2>/dev/null",
             );
         }
     }

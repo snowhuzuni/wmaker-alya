@@ -167,7 +167,7 @@ impl State {
                         f.success(Transform::Normal, Some(vec![Rectangle::from_size(size.into())]), smithay::utils::Clock::<smithay::utils::Monotonic>::new().now())
                     }
                     Err(e) => {
-                        eprintln!("wmaker: sharing the screen: {e}");
+                        wmcommon::log!("sharing the screen: {e}");
                         f.fail(CaptureFailureReason::Unknown);
                     }
                 }

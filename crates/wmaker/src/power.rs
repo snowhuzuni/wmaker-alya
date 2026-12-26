@@ -56,7 +56,7 @@ impl State {
             }
         });
         if let Err(e) = r {
-            return eprintln!("wmaker: {e}");
+            return wmcommon::log!("{e}");
         }
         // Before sleeping the locker needs us, so nobody waits here.
         std::thread::spawn(move || {

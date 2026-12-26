@@ -129,7 +129,7 @@ impl Config {
             if !s.is_empty() && !s.eq_ignore_ascii_case("none") {
                 match parse_key(s) {
                     Some((m, sym)) => keys.push((m, sym, a)),
-                    None => eprintln!("wmaker: {k}: unknown key \"{s}\""),
+                    None => wmcommon::log!("{k}: unknown key \"{s}\""),
                 }
             }
         };

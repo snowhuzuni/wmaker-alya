@@ -124,7 +124,7 @@ impl State {
                 };
                 let all = Rectangle::from_size(gfx.window_size());
                 if let Err(e) = res.and_then(|_| gfx.submit(Some(&[all])).map_err(|e| e.to_string())) {
-                    eprintln!("wmaker: rendering: {e}");
+                    wmcommon::log!("rendering: {e}");
                 }
                 self.shown_now(0);
                 self.frames_done(0);
@@ -145,7 +145,7 @@ impl State {
             TimeoutAction::ToDuration(Duration::from_secs(1))
         });
         if t.is_err() {
-            eprintln!("wmaker: timers could not be started");
+            wmcommon::log!("timers could not be started");
         }
     }
 

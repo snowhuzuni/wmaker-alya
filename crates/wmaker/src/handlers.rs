@@ -489,7 +489,7 @@ impl SelectionHandler for State {
         }
         if let Some(x) = &mut self.xwm {
             if let Err(e) = x.new_selection(t, src.map(|s| s.mime_types())) {
-                eprintln!("wmaker: clipboard for X11: {e}");
+                wmcommon::log!("clipboard for X11: {e}");
             }
         }
     }
@@ -499,7 +499,7 @@ impl SelectionHandler for State {
         }
         if let Some(x) = &mut self.xwm {
             if let Err(e) = x.send_selection(t, mime, fd) {
-                eprintln!("wmaker: clipboard from X11: {e}");
+                wmcommon::log!("clipboard from X11: {e}");
             }
         }
     }

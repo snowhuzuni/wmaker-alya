@@ -64,7 +64,7 @@ impl Loader {
             let find = |n: &str| {
                 let i = load_pixmap(n);
                 if i.is_none() {
-                    eprintln!("wmaker: background {n} cannot be loaded");
+                    wmcommon::log!("background {n} cannot be loaded");
                 }
                 i
             };

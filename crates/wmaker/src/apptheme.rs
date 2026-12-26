@@ -117,7 +117,7 @@ pub fn write(p: &Path, text: &str) {
     let r = p.parent().map_or(Ok(()), std::fs::create_dir_all).and_then(|_| std::fs::write(&tmp, text)).and_then(|_| std::fs::rename(&tmp, &p));
     if let Err(e) = r {
         let _ = std::fs::remove_file(&tmp);
-        eprintln!("wmaker: {}: {e}", p.display());
+        wmcommon::log!("{}: {e}", p.display());
     }
 }
 

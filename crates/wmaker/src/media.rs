@@ -71,7 +71,7 @@ pub fn start(l: &Loader) -> mpsc::Sender<Media> {
                     let _ = out.send(Msg::Do(Box::new(State::no_player)));
                 }
                 Err(e) => {
-                    eprintln!("wmaker: player: {e}");
+                    wmcommon::log!("player: {e}");
                     // Perhaps the bus is gone; the next key tries anew.
                     bus = None;
                 }

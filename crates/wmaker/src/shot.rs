@@ -91,7 +91,7 @@ pub fn serve(l: &Loader) {
         match run() {
             // It answers from threads of its own.
             Ok(c) => std::mem::forget(c),
-            Err(e) => eprintln!("wmaker: screenshots over D-Bus: {e}"),
+            Err(e) => wmcommon::log!("screenshots over D-Bus: {e}"),
         }
     });
 }
@@ -192,7 +192,7 @@ impl State {
                 }
                 None => i,
             },
-            Err(e) => return eprintln!("wmaker: screenshot: {e}"),
+            Err(e) => return wmcommon::log!("screenshot: {e}"),
         };
         let name = {
             let t = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_secs() as libc::time_t;
@@ -222,7 +222,7 @@ impl State {
                         tr("Bildschirmfoto gespeichert", "Screenshot saved")
                     }
                     Err(e) => {
-                        eprintln!("wmaker: screenshot: {}: {e}", file.display());
+                        wmcommon::log!("screenshot: {}: {e}", file.display());
                         tr("Bildschirmfoto nicht gespeichert", "Screenshot not saved")
                     }
                 };

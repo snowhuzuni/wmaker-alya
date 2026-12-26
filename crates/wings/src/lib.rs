@@ -223,12 +223,43 @@ pub fn connect() -> Result<Loop, Error> {
     Ok(Loop { conn, queue, ui })
 }
 
+/// The compositor is gone. That is how every session ends, and nothing to report.
+fn hung_up(e: &Error) -> bool {
+    let mut e: Option<&(dyn std::error::Error + 'static)> = Some(&**e);
+    while let Some(x) = e {
+        let kind = match x.downcast_ref::<wayland_client::backend::WaylandError>() {
+            Some(wayland_client::backend::WaylandError::Io(e)) => Some(e.kind()),
+            _ => x.downcast_ref::<std::io::Error>().map(|e| e.kind()),
+        };
+        if matches!(kind, Some(std::io::ErrorKind::BrokenPipe | std::io::ErrorKind::ConnectionReset)) {
+            return true;
+        }
+        e = x.source();
+    }
+    false
+}
+
 /// Entry point for `main`: reports errors and sets the exit code.
 pub fn main(name: &str, app: &mut impl App) {
     if let Err(e) = connect().and_then(|l| l.run(app)) {
-        eprintln!("{name}: {e}");
+        if !hung_up(&e) {
+            use std::io::Write;
+            // In one piece: many programs share the log of the session.
+            let _ = std::io::stderr().write_all(format!("{name}: {e}\n").as_bytes());
+        }
         std::process::exit(1);
     }
+}
+
+#[test]
+fn a_lost_connection_is_no_error() {
+    use std::io::{Error as Io, ErrorKind};
+    use wayland_client::{backend::WaylandError, DispatchError};
+    let lost = |k| WaylandError::Io(Io::from(k));
+    assert!(hung_up(&lost(ErrorKind::BrokenPipe).into()));
+    assert!(hung_up(&DispatchError::Backend(lost(ErrorKind::ConnectionReset)).into()));
+    assert!(!hung_up(&lost(ErrorKind::PermissionDenied).into()));
+    assert!(!hung_up(&"no compositor".into()));
 }
 
 impl Loop {

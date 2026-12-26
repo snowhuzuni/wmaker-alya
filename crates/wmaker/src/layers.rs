@@ -134,7 +134,7 @@ impl WlrLayerShellHandler for State {
         let Some(m) = self.screens.get(i) else { return s.send_close() };
         self.set_scale(s.wl_surface(), m.scale);
         if let Err(e) = layer_map_for_output(&m.output).map_layer(&LayerSurface::new(s, name)) {
-            eprintln!("wmaker: {e}");
+            wmcommon::log!("{e}");
         }
     }
     fn new_popup(&mut self, _: Raw, p: PopupSurface) {

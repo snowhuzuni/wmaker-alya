@@ -132,7 +132,7 @@ impl State {
         let path = State::state_path();
         let old = match std::fs::read_to_string(&path).map(|s| Pl::parse(&s)) {
             Ok(Ok(p @ Pl::Dict(_))) => p,
-            Ok(_) => return eprintln!("wmaker: {} is damaged, not saving", path.display()),
+            Ok(_) => return wmcommon::log!("{} is damaged, not saving", path.display()),
             Err(_) => Pl::Dict(vec![]),
         };
         if old.get("Session") == s.as_ref() {
@@ -144,7 +144,7 @@ impl State {
             d.extend(s.map(|s| ("Session".to_string(), s)));
         }
         if let Err(e) = config::write_atomic(&path, &new.write()) {
-            eprintln!("wmaker: {e}");
+            wmcommon::log!("{e}");
         }
     }
 

@@ -26,10 +26,10 @@ pub fn report(sys: &Path, card: Option<&Path>, all: &[PathBuf]) {
     let read = |p: PathBuf| std::fs::read_to_string(p).unwrap_or_default();
     let there = pci.into_iter().any(|p| read(p.join("vendor")).trim() == "0x10de" && read(p.join("class")).starts_with("0x03"));
     if there && !all.iter().any(|p| matches!(driver(sys, p).as_deref(), Some("nvidia" | "nouveau"))) {
-        eprintln!("wmaker: the NVIDIA card cannot show pictures: its driver is missing or runs without nvidia_drm.modeset=1. As root: alya-wmaker-nvidia-setup");
+        wmcommon::log!("the NVIDIA card cannot show pictures: its driver is missing or runs without nvidia_drm.modeset=1. As root: alya-wmaker-nvidia-setup");
     }
     for p in all.iter().filter(|p| Some(p.as_path()) != card && connected(sys, p)) {
-        eprintln!("wmaker: monitors on {} stay dark, only one graphics card is used. WMAKER_DRM_DEVICE={} takes that one.", p.display(), p.display());
+        wmcommon::log!("monitors on {} stay dark, only one graphics card is used. WMAKER_DRM_DEVICE={} takes that one.", p.display(), p.display());
     }
 }
 

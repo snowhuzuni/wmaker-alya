@@ -150,6 +150,8 @@ arch_pakete() {
     set -- "$@" udisks2
     # AppImages: die meisten brauchen libfuse.so.2 zum Starten, der Rest ist für alya-appimage
     set -- "$@" fuse2 squashfs-tools python python-gobject gtk4
+    # mpv meldet sich erst damit bei wmamp, wmtape, wmwalk und den Medientasten.
+    [ ! -x /usr/bin/mpv ] || set -- "$@" mpv-mpris
     agent_da || set -- "$@" polkit-gnome
     # Ohne das fragt KWallet von KDE nach jeder Anmeldung nach dem Passwort.
     [ ! -x /usr/bin/startplasma-wayland ] || set -- "$@" kwallet-pam

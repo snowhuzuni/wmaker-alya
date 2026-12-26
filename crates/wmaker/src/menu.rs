@@ -294,7 +294,7 @@ impl State {
             Act::Run => self.run(Act::Ask(format!("%a({},{})", tr("Ausführen", "Run"), tr("Befehl eingeben:", "Type command to run:")))),
             Act::Terminal => match desktop::terminal(self.cfg.st("Terminal"), &self.apps) {
                 Some(t) => self.run(Act::Exec(t)),
-                None => eprintln!("wmaker: no terminal is installed"),
+                None => wmcommon::log!("no terminal is installed"),
             },
             Act::StopShare => self.share.stop(),
             Act::Lock => self.start_lock(),
@@ -361,7 +361,7 @@ impl State {
                     return (title, v);
                 }
             }
-            Ok(Err(e)) => eprintln!("wmaker: {}: {e}", f.display()),
+            Ok(Err(e)) => wmcommon::log!("{}: {e}", f.display()),
             _ => {}
         }
         let mut v = vec![

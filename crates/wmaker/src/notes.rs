@@ -209,7 +209,7 @@ fn start(l: &Loader) -> mpsc::Sender<Out> {
         if let Err(e) = serve(tx.clone(), &rx) {
             // Nested in another desktop that is the normal case.
             if !matches!(e, zbus::Error::NameTaken) {
-                eprintln!("wmaker: notifications: {e}");
+                wmcommon::log!("notifications: {e}");
             }
             let _ = tx.send(Msg::Do(Box::new(|s| s.notes.out = None)));
         }

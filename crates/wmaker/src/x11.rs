@@ -25,7 +25,7 @@ impl State {
         let (x, client) = match r {
             Ok(v) => v,
             Err(e) => {
-                eprintln!("wmaker: no X11 programs, Xwayland does not start: {e}");
+                wmcommon::log!("no X11 programs, Xwayland does not start: {e}");
                 return self.autostart();
             }
         };
@@ -37,25 +37,25 @@ impl State {
                         s.x_client = Some(client.clone());
                         let (i, h) = s.themes.raw(s.x_want());
                         if let Err(e) = wm.set_cursor(&i.bytes(), (i.w as u16, i.h as u16).into(), (h.0 as u16, h.1 as u16).into()) {
-                            eprintln!("wmaker: X11 cursor: {e}");
+                            wmcommon::log!("X11 cursor: {e}");
                         }
                         s.xwm = Some(wm);
                         s.xdisplay = Some(display_number);
                         s.x_scale = 0.0;
-                        eprintln!("wmaker: DISPLAY=:{display_number}");
+                        wmcommon::log!("DISPLAY=:{display_number}");
                         s.layout();
                     }
-                    Err(e) => eprintln!("wmaker: no X11 programs: {e}"),
+                    Err(e) => wmcommon::log!("no X11 programs: {e}"),
                 }
                 s.autostart();
             }
             XWaylandEvent::Error => {
-                eprintln!("wmaker: no X11 programs, Xwayland failed to start");
+                wmcommon::log!("no X11 programs, Xwayland failed to start");
                 s.autostart();
             }
         });
         if let Err(e) = r {
-            eprintln!("wmaker: Xwayland: {e}");
+            wmcommon::log!("Xwayland: {e}");
             self.autostart();
         }
     }
@@ -91,14 +91,14 @@ impl State {
         let (i, h) = self.themes.raw(want);
         if let Some(x) = &mut self.xwm {
             if let Err(e) = x.set_xsettings(set.into_iter()) {
-                eprintln!("wmaker: X11 settings: {e}");
+                wmcommon::log!("X11 settings: {e}");
             }
             let _ = x.set_cursor(&i.bytes(), (i.w as u16, i.h as u16).into(), (h.0 as u16, h.1 as u16).into());
         }
         if let Some(n) = self.xdisplay {
             std::thread::spawn(move || {
                 if let Err(e) = resources(n, &[("Xft.dpi", (96.0 * want).round() as i32), ("Xcursor.size", cursor)]) {
-                    eprintln!("wmaker: X11 resources: {e}");
+                    wmcommon::log!("X11 resources: {e}");
                 }
             });
         }
@@ -416,7 +416,7 @@ impl XwmHandler for State {
             SelectionTarget::Primary => request_primary_client_selection(&self.seat, mime, fd).map_err(|e| e.to_string()),
         };
         if let Err(e) = r {
-            eprintln!("wmaker: clipboard to X11: {e}");
+            wmcommon::log!("clipboard to X11: {e}");
         }
     }
     fn new_selection(&mut self, _: XwmId, t: SelectionTarget, mimes: Vec<String>) {
@@ -439,7 +439,7 @@ impl XwmHandler for State {
     }
 
     fn disconnected(&mut self, _: XwmId) {
-        eprintln!("wmaker: the X server is gone");
+        wmcommon::log!("the X server is gone");
         self.xwm = None;
         self.x_client = None;
         self.xdisplay = None;

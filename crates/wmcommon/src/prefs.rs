@@ -97,11 +97,11 @@ pub fn read_user(path: &Path) -> Option<Pl> {
         Ok(s) => match Pl::parse(&s) {
             Ok(p @ Pl::Dict(_)) => Some(p),
             Ok(_) => {
-                eprintln!("wmaker: {}: not a dictionary", path.display());
+                crate::log!("{}: not a dictionary", path.display());
                 None
             }
             Err(e) => {
-                eprintln!("wmaker: {}: {e}", path.display());
+                crate::log!("{}: {e}", path.display());
                 None
             }
         },

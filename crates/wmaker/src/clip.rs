@@ -91,7 +91,7 @@ impl State {
         set_data_device_selection(&self.dh, &self.seat, mimes.clone(), Sel::Own(c.clone()));
         if let Some(x) = &mut self.xwm {
             if let Err(e) = x.new_selection(SelectionTarget::Clipboard, Some(mimes)) {
-                eprintln!("wmaker: clipboard for X11: {e}");
+                wmcommon::log!("clipboard for X11: {e}");
             }
         }
         self.keep(c);
@@ -125,7 +125,7 @@ impl State {
             (None, _) => request_data_device_client_selection(&self.seat, mime.into(), to.into()).map_err(|e| e.to_string()),
         };
         if let Err(e) = r {
-            return eprintln!("wmaker: clipboard history: {e}");
+            return wmcommon::log!("clipboard history: {e}");
         }
         let tx = self.loader.sender();
         std::thread::spawn(move || {

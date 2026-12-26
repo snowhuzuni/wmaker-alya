@@ -205,7 +205,7 @@ fn run(size: Vec<(i32, i32, f64)>, exec: Vec<String>, kind: Kind, control: Optio
     let layout = std::env::var("XKB_DEFAULT_LAYOUT").ok().or_else(host_layout).unwrap_or_default();
     let xkb = XkbConfig { layout: &layout, ..Default::default() };
     if seat.add_keyboard(xkb, 300, 30).is_err() {
-        eprintln!("wmaker: keyboard layout \"{layout}\" not usable, taking the default");
+        wmcommon::log!("keyboard layout \"{layout}\" not usable, taking the default");
         seat.add_keyboard(XkbConfig::default(), 300, 30).map_err(|e| err(&e))?;
     }
     seat.add_pointer();
@@ -245,7 +245,7 @@ fn run(size: Vec<(i32, i32, f64)>, exec: Vec<String>, kind: Kind, control: Optio
     let socket = sock.socket_name().to_string_lossy().into_owned();
     h.insert_source(sock, |stream, _, s: &mut State| {
         if let Err(e) = s.dh.insert_client(stream, Arc::new(ClientState::default())) {
-            eprintln!("wmaker: client refused: {e}");
+            wmcommon::log!("client refused: {e}");
         }
     })
     .map_err(|e| err(&e))?;
@@ -295,7 +295,7 @@ fn run(size: Vec<(i32, i32, f64)>, exec: Vec<String>, kind: Kind, control: Optio
     } else if kind == Kind::Headless {
         State::start_script(&h, None);
     }
-    eprintln!("wmaker: WAYLAND_DISPLAY={socket}");
+    wmcommon::log!("WAYLAND_DISPLAY={socket}");
     if st.greeter.is_none() {
         st.start_xwayland();
     } else {
@@ -309,7 +309,34 @@ fn run(size: Vec<(i32, i32, f64)>, exec: Vec<String>, kind: Kind, control: Optio
         }
         let _ = s.dh.flush_clients();
     })
-    .map_err(|e| err(&e))
+    .map_err(|e| err(&e))?;
+    if st.is_drm() && st.greeter.is_none() {
+        stop_services(&mut ev, &mut st);
+    }
+    Ok(())
+}
+
+/// Ends the user services of this session while their windows still have a compositor. Afterwards the portals
+/// would break, start once more without a screen and crash; that start also keeps systemd from ending the session.
+fn stop_services(ev: &mut EventLoop<'static, State>, st: &mut State) {
+    if !std::path::Path::new("/run/systemd/system").exists() {
+        return;
+    }
+    let stop = std::process::Command::new("systemctl")
+        // Patterns, as systemctl stops nothing at all when one of several names does not exist.
+        .args(["--user", "stop", "xdg-desktop-portal*.service", "plasma-xdg-desktop-portal*.service", "wmaker-alya-session.*"])
+        .stdin(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn();
+    let Ok(mut stop) = stop else { return };
+    // They may still have something to ask before they end, so the loop goes on. Nothing may hold up the logout for long.
+    let until = std::time::Instant::now() + std::time::Duration::from_secs(3);
+    while matches!(stop.try_wait(), Ok(None)) && std::time::Instant::now() < until {
+        if ev.dispatch(Some(std::time::Duration::from_millis(20)), st).is_err() {
+            break;
+        }
+        let _ = st.dh.flush_clients();
+    }
 }
 
 /// Keyboard layout of the desktop around us (KDE), then of the system.

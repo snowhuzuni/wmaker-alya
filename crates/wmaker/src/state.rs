@@ -1382,7 +1382,7 @@ impl State {
 
     pub fn apply(&mut self, changes: &Pl) {
         if let Err(e) = self.cfg.update(changes) {
-            eprintln!("wmaker: {e}");
+            wmcommon::log!("{e}");
             self.panel = Some(Panel::Message(tr("Einstellung nicht gespeichert", "Setting not saved").into(), e));
         }
         self.look_changed();
@@ -1402,8 +1402,8 @@ impl State {
                 }
                 self.apply(&Pl::Dict(v))
             }
-            Ok(_) => eprintln!("wmaker: {}: not a style", f.display()),
-            Err(e) => eprintln!("wmaker: {}: {e}", f.display()),
+            Ok(_) => wmcommon::log!("{}: not a style", f.display()),
+            Err(e) => wmcommon::log!("{}: {e}", f.display()),
         }
     }
 

@@ -114,7 +114,7 @@ impl State {
                     }
                 });
             }
-            Err(e) => eprintln!("wmaker: {cmd}: {e}"),
+            Err(e) => wmcommon::log!("{cmd}: {e}"),
         }
     }
 

@@ -945,7 +945,7 @@ impl State {
             KeyAct::Terminal => self.run(Act::Terminal),
             KeyAct::Files => match wmcommon::desktop::file_manager(self.cfg.st("FileManager"), &self.apps) {
                 Some(c) => self.run(Act::Exec(c)),
-                None => eprintln!("wmaker: no file manager is installed"),
+                None => wmcommon::log!("no file manager is installed"),
             },
             KeyAct::Exit => self.run(Act::Exit(crate::power::Power::Logout)),
             KeyAct::NextWs => self.goto_rel(1),
