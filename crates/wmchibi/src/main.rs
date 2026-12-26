@@ -13,16 +13,18 @@ const CHEER: f32 = 4.0;
 /// Number, name in the settings, German, English
 type Row<T> = (T, &'static str, &'static str, &'static str);
 /// Who, how she is dressed, whether Elfin has the darker skin
-const FIGURES: [Row<(Who, Style, bool)>; 11] = [
+const FIGURES: [Row<(Who, Style, bool)>; 13] = [
     ((Who::Alya, Style::Normal, false), "Alya", "Alya", "Alya"),
     ((Who::Elfin, Style::Normal, false), "Elfin", "Elfin", "Elfin"),
     ((Who::Elfin, Style::DeusEx, false), "ElfinDeusEx", "Elfin (Deus Ex)", "Elfin (Deus Ex)"),
     ((Who::Elfin, Style::Xmas, false), "ElfinXmas", "Elfin (Weihnachten)", "Elfin (Christmas)"),
+    ((Who::Elfin, Style::Xmas2, false), "ElfinXmas2", "Elfin (Weihnachten 2)", "Elfin (Christmas 2)"),
     ((Who::Elfin, Style::Tanker, false), "ElfinTanker", "Elfin (Panzerhaube)", "Elfin (tanker cap)"),
     ((Who::Elfin, Style::Goggles, false), "ElfinGoggles", "Elfin (Panzerhaube, Brille)", "Elfin (tanker cap, goggles)"),
     ((Who::Elfin, Style::Normal, true), "ElfinTan", "Elfin (dunkel)", "Elfin (dark)"),
     ((Who::Elfin, Style::DeusEx, true), "ElfinTanDeusEx", "Elfin (dunkel, Deus Ex)", "Elfin (dark, Deus Ex)"),
     ((Who::Elfin, Style::Xmas, true), "ElfinTanXmas", "Elfin (dunkel, Weihnachten)", "Elfin (dark, Christmas)"),
+    ((Who::Elfin, Style::Xmas2, true), "ElfinTanXmas2", "Elfin (dunkel, Weihnachten 2)", "Elfin (dark, Christmas 2)"),
     ((Who::Elfin, Style::Tanker, true), "ElfinTanTanker", "Elfin (dunkel, Panzerhaube)", "Elfin (dark, tanker cap)"),
     ((Who::Elfin, Style::Goggles, true), "ElfinTanGoggles", "Elfin (dunkel, Panzerhaube, Brille)", "Elfin (dark, tanker cap, goggles)"),
 ];
@@ -151,6 +153,12 @@ fn copy(o: &mut Image, r: &scene::Img, (x, y): (i32, i32), n: i32, at: i32) {
     }
 }
 
+/// Her head and hands at the original size; antlers and horns are cut off at the top.
+fn paint(o: &mut Image, f: &Frame) {
+    let room = scene::draw(200, f);
+    copy(o, &room, (100 + 10 - 28, 48), 56, 4);
+}
+
 impl App for Chibi {
     fn tick(&mut self, o: &mut Image) -> Duration {
         *o = Image::new(64, 64, 0);
@@ -158,9 +166,7 @@ impl App for Chibi {
         o.fill(3, 3, 1, 58, 0xff303030);
         o.fill(4, 60, 57, 1, 0xffc0c0c0);
         o.fill(60, 4, 1, 57, 0xffc0c0c0);
-        // Her head and hands at the original size; antlers and horns are cut off at the top.
-        let room = scene::draw(200, &self.frame());
-        copy(o, &room, (100 + 10 - 28, 48), 56, 4);
+        paint(o, &self.frame());
         if self.set.motion {
             Duration::from_millis(1000 / RATE)
         } else if let Some(s) = self.hello.map(|h| h.elapsed().as_secs_f32()).filter(|s| *s < CHEER) {
@@ -250,5 +256,33 @@ mod tests {
                 assert!(round(s as f32 * 0.25, night).3 < 59.0 || night);
             }
         }
+    }
+
+    /// Measures and prints a checksum of what the dockapp shows: cargo test --release -p wmchibi pictures -- --ignored --nocapture
+    #[test]
+    #[ignore]
+    fn pictures() {
+        let (mut sum, mut n) = (0xcbf2_9ce4_8422_2325u64, 0);
+        let mut took = Duration::ZERO;
+        for f in &FIGURES {
+            for p in &PLACES {
+                for k in 0..60 {
+                    let (t, hour) = (k as f32 * 3.37, [3, 7, 12, 20][k % 4]);
+                    let (mood, face, prev, since) = round(t, hour == 3);
+                    let fr = Frame { who: f.0 .0, style: f.0 .1, tan: f.0 .2, place: p.0.resolve(f.0 .0), mood, face, prev, t, since, hour, look: (0.0, 0.0) };
+                    let mut o = Image::new(64, 64, 0);
+                    let at = Instant::now();
+                    paint(&mut o, &fr);
+                    took += at.elapsed();
+                    n += 1;
+                    for y in 0..64 {
+                        for x in 0..64 {
+                            sum = (sum ^ o.get(x, y) as u64).wrapping_mul(0x100_0000_01b3);
+                        }
+                    }
+                }
+            }
+        }
+        println!("{n} pictures, {:.3} ms each, checksum {sum:016x}", took.as_secs_f64() * 1000.0 / n as f64);
     }
 }

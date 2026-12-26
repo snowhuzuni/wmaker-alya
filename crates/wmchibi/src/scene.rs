@@ -28,6 +28,8 @@ pub enum Style {
     Normal,
     DeusEx,
     Xmas,
+    /// rotes Kleid mit Pelz und karierten Schleifen, Mütze mit Sternen und großem Bommel
+    Xmas2,
     /// Lederhaube der Panzerfahrer
     Tanker,
     /// dieselbe Haube mit hochgeschobener Schutzbrille
@@ -37,6 +39,9 @@ pub enum Style {
 impl Style {
     fn cap(self) -> bool {
         matches!(self, Style::Tanker | Style::Goggles)
+    }
+    fn festive(self) -> bool {
+        matches!(self, Style::Xmas | Style::Xmas2)
     }
 }
 
@@ -1017,6 +1022,12 @@ fn props_elfin(g: &mut Img, f: &Frame, cx: i32) {
     c.rect(17, 12, 3, 4, OUT);
     c.rect(13, 17, 3, 1, OUT);
     g.blit(&c, cx + 114, 99 - hop);
+    if f.style == Style::Xmas2 {
+        // auch die Katze hat eine Mütze
+        g.poly(&[((bx + 19) as f32, 41.0), ((bx + 23) as f32, 35.0), ((bx + 28) as f32, 37.0), ((bx + 27) as f32, 41.0)], 0xc42434);
+        g.rect(bx + 18, 41, 11, 2, 0xf6f2f8);
+        g.rect(bx + 28, 37, 3, 3, 0xf6f2f8);
+    }
 }
 
 /// Schwarze Katze mit gelben Augen, sitzt auf `y`
@@ -1472,7 +1483,8 @@ fn desk(g: &mut Img, f: &Frame, x: i32) {
     }
     // Die Figur sitzt etwas rechts der Tischmitte, alles andere richtet sich nach ihr
     let fx = x + DESK_W / 2 + 10;
-    monitor(g, f, fx - 60, 56);
+    // Der Monitor steht links neben dem Mauspad, mit dem Fuß auf der Platte
+    monitor(g, f, fx - 81, 59);
     // Topfpflanze und Zettel
     let px = x + 7;
     g.rect(px + 3, 81, 1, 7, 0x3c8c5c);
@@ -1481,9 +1493,9 @@ fn desk(g: &mut Img, f: &Frame, x: i32) {
         g.put(px + a + 2, b + 2, 0x2f8458);
     }
     g.boxed(px - 1, 87, 9, 9, 0xe8c0a0);
-    g.rect(x + 20, 98, 15, 7, 0xfae8c8);
-    g.rect(x + 22, 100, 10, 1, 0xb08870);
-    g.rect(x + 22, 102, 7, 1, 0xb08870);
+    g.rect(x + 14, 99, 15, 7, 0xfae8c8);
+    g.rect(x + 16, 101, 10, 1, 0xb08870);
+    g.rect(x + 16, 103, 7, 1, 0xb08870);
     // Unter den Händen der Figur; die Maus liegt an ihrer rechten Hand, von uns aus links
     keyboard(g, f, fx - KEYS_W / 2, 93);
     mouse(g, f, fx - KEYS_W / 2 - 21, 94);
@@ -1493,6 +1505,7 @@ fn desk(g: &mut Img, f: &Frame, x: i32) {
         mug(g, x + DESK_W - 17, 90, 0x4c9c58, f.t);
         match f.style {
             Style::Xmas => tank(g, rx + 5, 86),
+            Style::Xmas2 => little_tree(g, f, rx + 4, 76),
             Style::Goggles => sherman(g, rx + 1, 81),
             _ => plush(g, rx + 2, 81),
         }
@@ -1567,6 +1580,26 @@ fn tank(g: &mut Img, x: i32, y: i32) {
         d.rect(3 + k * 4, 12, 2, 2, 0x9c9484);
     }
     g.blit(&d, x - 3, y);
+}
+
+/// Kleiner Weihnachtsbaum mit Stern und blinkenden Kugeln
+fn little_tree(g: &mut Img, f: &Frame, x: i32, y: i32) {
+    let mut d = Img::new(25, 30);
+    d.rect(10, 23, 5, 4, 0x7c5034);
+    for (k, (top, hw)) in [(4.0, 5.0), (9.0, 7.5), (14.0, 10.0)].into_iter().enumerate() {
+        d.poly(&[(12.0, top), (12.0 + hw, top + 8.0), (12.0 - hw, top + 8.0)], [0x74a87c, 0x5c9468, 0x4a8058][k]);
+        // heller Schnee auf den Zweigen
+        for i in (-(hw as i32) + 2..hw as i32 - 1).step_by(4) {
+            d.rect(12 + i, top as i32 + 7, 2, 1, 0xe0f0e4);
+        }
+    }
+    d.outline(OUT);
+    for (k, (a, b, c)) in [(11, 9, 0xff5068), (14, 14, 0x68b8ff), (9, 15, 0xffd860), (6, 20, 0x68b8ff), (12, 19, 0xff5068), (17, 20, 0xffd860)].into_iter().enumerate() {
+        d.put(a, b, if (k + (f.t * 1.6) as usize) % 4 == 0 { 0x3c5444 } else { c });
+    }
+    d.bits(9, 0, &["...#...", "..###..", ".#####.", "..#.#.."].map(|r| &r[..6]), 0xffe8a0);
+    g.blit(&d, x, y);
+    glow(g, x as f32 + 12.0, y as f32 + 2.0, 7.0, 0xffe070, 0.3);
 }
 
 /// Plüschpanzer in Tarnfarben mit gelbem Stern
@@ -1663,10 +1696,29 @@ fn monitor(g: &mut Img, f: &Frame, x: i32, y: i32) {
     let mut s = Img::new(SW, SH);
     screen(&mut s, f);
     // Standfuß
-    g.boxed(x + 9, y + SH, 20, 4, 0x3a364c);
-    g.rect(x + 10, y + SH + 1, 18, 1, 0x605c78);
-    g.rect(x + 15, y + SH - 2, 8, 4, OUT);
-    g.rect(x + 16, y + SH - 2, 6, 4, 0x4c4860);
+    // Mitgedreht wie der Bildschirm: links näher bei uns, also tiefer, nach rechts hinten ansteigend
+    // Große eckige Platte: die lange Kante läuft wie der Bildschirm nach rechts hinten, die kurze nach rechts vorn
+    let mut foot = Img::new(21, 11);
+    for i in 0..19 {
+        // obere und untere Kante der Platte in dieser Spalte
+        let top = if i < 15 { 4 - i * 4 / 15 } else { i - 14 };
+        let low = if i < 4 { 4 + i } else { 7 - (i - 4) * 4 / 15 };
+        foot.rect(i + 1, 1 + top, 1, low - top + 1, 0x4c4860);
+        foot.put(i + 1, 1 + top, 0x6c6884);
+        // vorn die schmale Kante
+        foot.put(i + 1, 2 + low, 0x2c283c);
+    }
+    foot.outline(OUT);
+    // Schatten auf der Platte des Tischs
+    for i in 4..20 {
+        g.mix(x + 8 + i, y + SH + 9 - (i - 4) * 4 / 15, 0x0c0a16, 0.3);
+    }
+    g.blit(&foot, x + 8, y + SH - 1);
+    // Der Hals: schmale dunkle Seite links, hellere Vorderseite, oben im Schatten des Bildschirms
+    g.rect(x + 15, y + SH - 2, 8, 6, OUT);
+    g.rect(x + 16, y + SH - 2, 2, 5, 0x34304a);
+    g.rect(x + 18, y + SH - 2, 4, 5, 0x5c5874);
+    g.rect(x + 18, y + SH - 2, 4, 2, 0x34304a);
     // Gehäusekante hinten links
     g.rect(x - 2, y + 2, 2, SH - 4, OUT);
     g.rect(x - 1, y + 2, 1, SH - 4, 0x4c4860);
@@ -2004,7 +2056,7 @@ fn head_only(f: &Frame, l: &Look, horned: bool) -> Img {
     if e {
         // große Locke, steht als Bogen zwischen den Hörnern
         let sw = (f.t * 1.5).sin() * 0.7;
-        for k in 0..if xmas || cap { 0 } else { 24 } {
+        for k in 0..if xmas || cap || f.style == Style::Xmas2 { 0 } else { 24 } {
             let u = k as f32 / 23.0;
             let a = 3.5 - u * 3.9;
             let r = 1.3 - u * 0.7;
@@ -2090,7 +2142,7 @@ fn head_only(f: &Frame, l: &Look, horned: bool) -> Img {
             s.rect(o + i, y as i32, 1, 3, col);
         }
         // Rollassel als Haarklammer
-        let bug = m - if band { 11 } else { 12 };
+        let bug = m - if band { 11 } else if f.style == Style::Xmas2 { 10 } else { 12 };
         s.rect(o + 5, bug, 8, 4, 0x0c0c12);
         s.rect(o + 6, bug, 6, 1, 0x70748c);
         for k in 0..3 {
@@ -2098,6 +2150,12 @@ fn head_only(f: &Frame, l: &Look, horned: bool) -> Img {
             s.put(o + 7 + k * 2, bug + 2, 0x3c4050);
         }
         s.put(o + 4, bug - 1, 0x0c0c12);
+        if f.style == Style::Xmas2 {
+            // unter dem Pelzrand im dunklen Haar: hellerer Panzer
+            s.rect(o + 5, bug + 1, 8, 3, 0x3c4258);
+            s.rect(o + 6, bug + 1, 5, 1, 0x8c94b0);
+            s.rect(o + 9, bug + 2, 1, 2, 0x14141c);
+        }
         // Schaltkreis-Tattoo
         s.bits(o - 9 + turn / 2, m + 5, &["#..", "##.", ".##"], 0x5cb878);
         if f.style == Style::DeusEx {
@@ -2650,7 +2708,7 @@ fn hands(g: &mut Img, f: &Frame, cx: i32) {
 }
 
 fn bubble(g: &mut Img, f: &Frame, x: i32, y: i32) {
-    if f.place == Place::Winter || (f.who == Who::Elfin && f.style == Style::Xmas) {
+    if f.place == Place::Winter || (f.who == Who::Elfin && f.style.festive()) {
         fairy(g, f);
     }
     match f.mood {
@@ -2749,14 +2807,28 @@ mod model {
 
     struct Buf { z: Vec<f32>, c: Vec<C>, id: Vec<u8> }
     impl Buf {
-        fn put(&mut self, p: V, c: C, id: u8) {
+        /// Bildpunkt von `p`, wenn dort noch nichts davor liegt
+        fn at(&self, p: V) -> Option<usize> {
             let (x, y) = ((p[0] + DW as f32 / 2.0).round() as i32, p[1].round() as i32);
-            if x < 0 || y < 0 || x >= DW || y >= DH { return; }
+            if x < 0 || y < 0 || x >= DW || y >= DH { return None; }
             let i = (y * DW + x) as usize;
-            if p[2] > self.z[i] { self.z[i] = p[2]; self.c[i] = c; self.id[i] = id; }
+            (p[2] > self.z[i]).then_some(i)
+        }
+        fn put(&mut self, p: V, c: C, id: u8) { self.put_with(p, id, || c); }
+        /// Die Farbe wird nur berechnet, wo man sie sieht
+        fn put_with(&mut self, p: V, id: u8, c: impl FnOnce() -> C) {
+            if let Some(i) = self.at(p) { self.z[i] = p[2]; self.c[i] = c(); self.id[i] = id; }
         }
     }
-    fn turn(p: V, a: f32) -> V { let (s, c) = a.sin_cos(); [p[0] * c + p[2] * s, p[1], p[2] * c - p[0] * s] }
+    fn turn(p: V, a: f32) -> V { spun(p, a.sin_cos()) }
+    /// Wie `turn`, Sinus und Kosinus schon berechnet: lohnt sich, wo viele Punkte denselben Winkel haben
+    fn spun(p: V, (s, c): (f32, f32)) -> V { [p[0] * c + p[2] * s, p[1], p[2] * c - p[0] * s] }
+    /// Sinus und Kosinus von `n` Winkeln
+    fn angles<const N: usize>(a: impl Fn(f32) -> f32) -> [(f32, f32); N] { std::array::from_fn(|i| { let a = a(i as f32); (a.sin(), a.cos()) }) }
+    fn ring() -> &'static [(f32, f32); 36] {
+        static R: std::sync::OnceLock<[(f32, f32); 36]> = std::sync::OnceLock::new();
+        R.get_or_init(|| angles(|w| w / 36.0 * TAU))
+    }
 
     /// Röhre von a nach b mit Farbe nach Länge (0..1) und Winkel
     fn tube(g: &mut Buf, a: V, b: V, ra: f32, rb: f32, id: u8, col: impl Fn(f32, f32, V) -> C) {
@@ -2765,21 +2837,24 @@ mod model {
         let t = cross(d, s);
         let len = ((b[0] - a[0]).powi(2) + (b[1] - a[1]).powi(2) + (b[2] - a[2]).powi(2)).sqrt();
         let n = (len * 3.0) as i32 + 1;
+        let ring = ring();
         for k in 0..=n {
             let u = k as f32 / n as f32;
             let r = ra + (rb - ra) * u;
-            for w in 0..36 {
+            let mid = add(a, d, len * u);
+            for (w, (sin, cos)) in ring.iter().enumerate() {
                 let q = w as f32 / 36.0 * TAU;
-                let nn = add([s[0] * q.cos(), s[1] * q.cos(), s[2] * q.cos()], t, q.sin());
-                g.put(add(add(a, d, len * u), nn, r), col(u, q, nn), id);
+                let nn = add([s[0] * cos, s[1] * cos, s[2] * cos], t, *sin);
+                g.put_with(add(mid, nn, r), id, || col(u, q, nn));
             }
         }
     }
     fn ball(g: &mut Buf, c: V, r: V, id: u8, col: impl Fn(V) -> C) {
-        for i in 0..=24 { for k in 0..40 {
-            let (a, b) = (i as f32 / 24.0 * PI, k as f32 / 40.0 * TAU);
-            let n = [a.sin() * b.sin(), -a.cos(), a.sin() * b.cos()];
-            g.put([c[0] + n[0] * r[0], c[1] + n[1] * r[1], c[2] + n[2] * r[2]], col(n), id);
+        static R: std::sync::OnceLock<([(f32, f32); 25], [(f32, f32); 40])> = std::sync::OnceLock::new();
+        let (down, round) = R.get_or_init(|| (angles(|i| i / 24.0 * PI), angles(|k| k / 40.0 * TAU)));
+        for a in down { for b in round {
+            let n = [a.0 * b.0, -a.1, a.0 * b.1];
+            g.put_with([c[0] + n[0] * r[0], c[1] + n[1] * r[1], c[2] + n[2] * r[2]], id, || col(n));
         } }
     }
 
@@ -2820,6 +2895,44 @@ mod model {
     const JACKET_IN: C = 0x36436c;
     const LAPEL: C = 0x6c80b4;
     const YELLOW: C = 0xdcc440;
+    const FUR: C = 0xf6f2f8;
+    const FUR_DK: C = 0xd0c8dc;
+    const GOLD: C = 0xf0b840;
+    /// Pelz: hell mit ein paar dunkleren Büscheln, unten im Schatten
+    fn fur(a: f32, n: V) -> C {
+        if n[1] > 0.6 || (n[1] > -0.2 && ((a * 9.0).sin() + (a * 23.0 + n[1] * 5.0).sin()) > 1.35) { FUR_DK } else { FUR }
+    }
+    /// Grün karierter Stoff
+    fn plaid(x: f32, y: f32) -> C {
+        let (a, b) = ((x + 40.0).rem_euclid(5.0) < 1.0, (y + 40.0).rem_euclid(4.0) < 1.0);
+        match (a, b) { (true, true) => 0xc0d488, (true, false) | (false, true) => 0x6c9c58, _ => 0x2c6838 }
+    }
+    /// Schleife aus zwei Flügeln, Knoten und Bändern, `w` breit je Seite; `at` setzt sie an den Körper
+    fn bow(g: &mut Buf, w: f32, h: f32, tail: f32, at: impl Fn(V) -> V) {
+        let fine = |n: f32| (n * 3.0) as i32;
+        for d in [-1.0f32, 1.0] {
+            for i in 0..=fine(w) {
+                let x = i as f32 / 3.0;
+                let hh = lerp(h * 0.12, h, x / w) - if x > w - 1.0 { 1.0 } else { 0.0 };
+                for j in -fine(hh)..=fine(hh) {
+                    let y = j as f32 / 3.0;
+                    let c = if hh - y.abs() < 0.7 || (x < w * 0.4 && y.abs() < 0.5) { 0x16381e } else { plaid(x, y) };
+                    g.put(at([d * x, y, 0.9 - x / w * 0.8]), c, BOW);
+                }
+            }
+            for j in 0..=fine(tail) {
+                let y = j as f32 / 3.0;
+                let mid = 0.8 + y * 0.5;
+                let half = 1.0 + y * 0.14;
+                // unten schräg abgeschnitten
+                for i in -fine(half)..=fine(half) {
+                    let x = i as f32 / 3.0;
+                    if y > tail - 1.5 && x > half - 1.2 { continue; }
+                    g.put(at([d * (mid + x), h * 0.4 + y, 0.2]), plaid(mid + x, y + 1.0), BOW);
+                }
+            }
+        }
+    }
     const TROLL: [&str; 8] = ["#.....#", "##...##", ".wwwww.", "wwww##w", "wwwwwww", "w#wwww#", "w#####w", ".wwwww."];
 
     const HAIR: u8 = 1;
@@ -2831,19 +2944,25 @@ mod model {
     const SHOE: u8 = 9;              // und 10
     const HORN: u8 = 11;
     const TOY: u8 = 12;
+    const BOW: u8 = 13;
+    const HAT: u8 = 14;
 
     const NECK: f32 = 3.0;            // so weit sitzt der Kopf tiefer als im Büro, sonst ist der Hals zu lang
 
     /// Zeichnet die Figur; dazu die Stellen, an denen ein Arm zu sehen ist (die liegen im Büro vor dem Tisch)
     fn figure(f: &Frame, p: &Pose, lag: &Lag) -> (Img, Vec<bool>) {
         let l = look(f);
+        let gown = f.style == Style::Xmas2;
+        // Stoff, Futter, Falten, Aufschlag, Nähte
+        let (cloth, lining, fold, lapel, seam_col) = if gown { (0xc8202c, 0x7c1624, 0x981828, 0xd83440, FUR) } else { (JACKET, JACKET_IN, 0x48598a, LAPEL, YELLOW) };
         let n = (DW * DH) as usize;
         let mut g = Buf { z: vec![-1e9; n], c: vec![0; n], id: vec![0; n] };
         let lift = p.dip - p.up;
         // seitlicher Versatz und Drehung je nach Höhe: Füße bleiben, Hüfte schwingt, Schultern gleichen aus
         let off = |y: f32| if y > 82.0 { p.hip } else { lerp(p.hip * 0.35 + p.tilt * 0.4, p.hip, (y - 62.0) / 20.0) };
         let yaw = |y: f32| p.yaw + lerp(p.twist, -p.twist * 0.5, (y - 64.0) / 18.0);
-        let place = |q: V, a: f32| { let r = turn(q, a); [r[0] + off(q[1]), r[1] + lift, r[2]] };
+        let placed = |q: V, a: (f32, f32)| { let r = spun(q, a); [r[0] + off(q[1]), r[1] + lift, r[2]] };
+        let place = |q: V, a: f32| placed(q, a.sin_cos());
         let light = |a: f32| { let s = a.sin(); if s > 0.75 { 0.84 } else if s < -0.9 { 0.9 } else { 1.0 } };   // Licht von links vorn
 
         // Kopf aus dem Büro: Kontur abschälen, die Figur bekommt am Ende eine neue
@@ -2856,7 +2975,7 @@ mod model {
         let santa = f.style == Style::Xmas && f.tan;
         let crown = if cap { EYE - 24 } else if santa { EYE - 28 } else { EYE - 20 };
         let side = if cap { 21 } else { 17 };
-        let hat = head_only(f, l, false);
+        let hat = if cap || santa { head_only(f, l, false) } else { Img::new(0, 0) };
         let hat = |x: f32, y: i32| { let (x, y) = (hat.w / 2 + x.round() as i32, y - EYE + 42); if x < 0 || x >= hat.w || y < 0 { [0; 4] } else { hat.px[(y * hat.w + x) as usize] } };
         let old = k.px.clone();
         for y in 0..DH { for x in 0..DW {
@@ -2870,10 +2989,13 @@ mod model {
             if x.abs() > w { k.px[i] = [0; 4]; } else if k.px[i][3] == 0 || k.px[i] == rgb(OUT) { k.px[i] = rgb(l.skin); }
         } }
         let ha = yaw(60.0) + p.nod;
-        let hp = |q: V| { let r = turn(q, ha); [r[0] + p.tilt + p.hip * 0.35 - (q[1] - 60.0) * p.tilt * 0.03, r[1] + lift + NECK, r[2]] };
+        let hs = ha.sin_cos();
+        let hp = |q: V| { let r = spun(q, hs); [r[0] + p.tilt + p.hip * 0.35 - (q[1] - 60.0) * p.tilt * 0.03, r[1] + lift + NECK, r[2]] };
         let c = DW / 2;
         let texel = |x: f32, y: i32| { let x = c + x.round() as i32; if x < 0 || x >= DW { [0; 4] } else { k.px[(y * DW + x) as usize] } };
         let num = |q: [u8; 4]| (q[0] as u32) << 16 | (q[1] as u32) << 8 | q[2] as u32;
+        static HALF: std::sync::OnceLock<[(f32, f32); 441]> = std::sync::OnceLock::new();
+        let half = HALF.get_or_init(|| angles(|i| (i / 440.0 - 0.5) * PI));
         for y in 0..EYE + 22 {
             let round = y > EYE - 21;                       // darüber nur Hörner und Locke
             let ext = if round { (0..=side).rev().find(|&x| texel(x as f32, y)[3] > 0 || texel(-x as f32, y)[3] > 0).unwrap_or(0) as f32 + 0.4 } else { 0.0 };
@@ -2887,18 +3009,19 @@ mod model {
             if round && ext > 1.0 {
                 for i in 0..=440 {                         // vordere Hälfte trägt das Gesicht
                     let a = (i as f32 / 440.0 - 0.5) * PI;
-                    let q = texel(ext * a.sin(), y);
-                    if q[3] > 0 && (skin(q) || !gone(a.sin())) { g.put(hp([ext * a.sin(), y as f32, ext * 0.85 * a.cos() - if a.sin().abs() * ext < 11.0 { pull } else { 0.0 }]), num(q), HEAD); }
+                    let (sin, cos) = half[i];
+                    let q = texel(ext * sin, y);
+                    if q[3] > 0 && (skin(q) || !gone(sin)) { g.put(hp([ext * sin, y as f32, ext * 0.85 * cos - if sin.abs() * ext < 11.0 { pull } else { 0.0 }]), num(q), HEAD); }
                     if cap || (santa && y < EYE - 13) {    // hintere Hälfte: Leder mit Nähten oder Mütze mit Rand
                         let seam = (a * 4.0).sin().abs() < 0.12;
                         let c = if santa { if y > EYE - 18 { 0xf6f2f8 } else { 0xc02840 } } else if seam || y > EYE + 11 { 0x2c2224 } else { 0x463836 };
                         // der Zipfel vorn zählt für die Breite der Mütze nicht mit
                         let (ext, deep) = if santa { (ext.min(15.4), 1.1) } else { (ext, 0.85) };
-                        if y < EYE + 13 { g.put(hp([ext * a.sin(), y as f32, -ext * deep * a.cos()]), c, HEAD); }
+                        if y < EYE + 13 { g.put(hp([ext * sin, y as f32, -ext * deep * cos]), c, HEAD); }
                     } else if y < EYE + 9 {                // sonst Haar
                         let s = ((a * 7.0 + (y as f32 * 0.21).sin()) * 1.0).sin();
                         let gloss = (EYE - 14..EYE - 11).contains(&y) && s > -0.3;
-                        g.put(hp([ext * a.sin(), y as f32, -ext * 0.85 * a.cos()]), if gloss { l.hair_lt } else if s > 0.86 { l.hair_dk } else { l.hair }, HEAD);
+                        g.put(hp([ext * sin, y as f32, -ext * 0.85 * cos]), if gloss { l.hair_lt } else if s > 0.86 { l.hair_dk } else { l.hair }, HEAD);
                     }
                 }
             }
@@ -2951,34 +3074,43 @@ mod model {
             let e = EYE as f32;
             hp([b([-0.5, -7.0, -1.5, 4.0]) + lag.hair * 0.2 * u * u, e + b([-19.0, -28.0, -44.0, -30.0]) + p.up * 0.12 * u * u, b([0.0, 1.0, 2.5, 3.5])])
         };
-        for i in 0..if cap || f.style == Style::Xmas { 0 } else { 16 } {
+        for i in 0..if cap || f.style.festive() { 0 } else { 16 } {
             let (u, w) = (i as f32 / 16.0, (i + 1) as f32 / 16.0);
             let r = |u: f32| if u < 0.45 { lerp(0.8, 1.3, u / 0.45) } else { lerp(1.3, 0.2, (u - 0.45) / 0.55) };
             tube(&mut g, curl(u), curl(w), r(u), r(w), HORN, |_, _, n| if n[1] < -0.55 && u > 0.3 && u < 0.7 { l.hair_lt } else { l.hair });
         }
 
         // Haar: Mantel um die hintere Seite, hängt der Drehung nach und fliegt nach außen
-        let h = hair(l, 0.0, cap);
+        thread_local!(static KEPT: std::cell::RefCell<Vec<([C; 3], bool, std::rc::Rc<Img>)>> = Default::default());
+        let h = KEPT.with(|c| {
+            let mut c = c.borrow_mut();
+            let cols = [l.hair, l.hair_dk, l.hair_lt];
+            let old = c.iter().position(|e| e.0 == cols && e.1 == cap);
+            let k = old.unwrap_or_else(|| { c.push((cols, cap, std::rc::Rc::new(hair(l, 0.0, cap)))); c.len() - 1 });
+            c[k].2.clone()
+        });
         for y in 0..h.h {
             let at = |x: i32| h.px[(y * h.w + x + h.w / 2) as usize];
             let ext = (0..h.w / 2).rev().find(|&x| at(x)[3] > 0 || at(-x)[3] > 0).unwrap_or(0) as f32;
             if ext < 1.0 { continue; }
             let wy = y as f32 + (EYE - 38) as f32;
+            if gown && wy < EYE as f32 - 11.0 { continue; }    // steckt unter der Mütze
             let u = ((y - 34).max(0) as f32 / 56.0).min(1.1);
             let fly = 1.0 + lag.spin.abs() * 0.5 * u;
             let a0 = yaw(62.0) - lag.spin * 1.1 * u;
             let rise = lag.spin.abs() * 5.0 * u * u;
             let m = (ext * 7.0) as i32;
+            let (a0, wave, sweep) = (a0.sin_cos(), (wy * 0.13).sin() * 1.4, lag.hair * u.powf(1.4));
             for i in 0..=m {
                 let a = (i as f32 / m as f32 - 0.5) * PI;
                 let x = ext * a.sin();
                 let q = at(x.round() as i32);
                 if q[3] == 0 { continue; }
                 // unten öffnen sich Lücken zwischen den Strähnen, dahinter sieht man die Jacke
-                let gap = (x * 1.25 + (wy * 0.13).sin() * 1.4).sin() * 0.5 + 0.5;
-                if wy > 74.0 && x.abs() < 17.0 && gap < (wy - 68.0) / 28.0 { continue; }
-                let r = turn([x * fly, wy - rise, (-ext * 0.5 * a.cos() - 3.0) * fly], a0);
-                g.put([r[0] + off(66.0) + lag.hair * u.powf(1.4), r[1] + lift + NECK * (1.0 - u).max(0.0), r[2]], num(q), HAIR);
+                let gap = || (x * 1.25 + wave).sin() * 0.5 + 0.5;
+                if wy > 74.0 && x.abs() < 17.0 && gap() < (wy - 68.0) / 28.0 { continue; }
+                let r = spun([x * fly, wy - rise, (-ext * 0.5 * a.cos() - 3.0) * fly], a0);
+                g.put([r[0] + off(66.0) + sweep, r[1] + lift + NECK * (1.0 - u).max(0.0), r[2]], num(q), HAIR);
             }
         }
 
@@ -2986,15 +3118,20 @@ mod model {
         tube(&mut g, place([0.0, 57.0, 0.5], yaw(62.0)), place([0.0, 65.0, 0.0], yaw(62.0)), 1.4, 1.7, BODY, |u, _, _| if u > 0.25 && u < 0.8 { if (u * 9.0) as i32 % 2 == 0 { 0xe6e0de } else { 0xb8aeb0 } } else { l.skin_dk });
 
         // Shirt: grau, oben schwarz abgesetzt, vorn das Trollgesicht
+        static WAIST: std::sync::OnceLock<[(f32, f32); 150]> = std::sync::OnceLock::new();
+        let waist = WAIST.get_or_init(|| angles(|j| j / 150.0 * TAU - PI));
         for i in 0..=48 {
             let y = 63.0 + i as f32 * 0.5;
             let u = (y - 63.0) / 24.0;
             let r = if y < 66.0 { lerp(3.5, 7.4, (y - 63.0) / 3.0) } else { lerp(7.4, 8.8, (y - 66.0) / 21.0) };
-            for j in 0..150 {
+            let ya = yaw(y).sin_cos();
+            for (j, &(sin, cos)) in waist.iter().enumerate() {
                 let a = j as f32 / 150.0 * TAU - PI;
-                let (tx, ty) = (if a.abs() < 1.2 { (r * a.sin() + 3.5).floor() } else { -1.0 }, (y - 69.5).floor());
+                let (tx, ty) = (if a.abs() < 1.2 { (r * sin + 3.5).floor() } else { -1.0 }, (y - 69.5).floor());
                 let print = if tx >= 0.0 && tx < 7.0 && ty >= 0.0 && ty < 8.0 { TROLL[ty as usize].as_bytes()[tx as usize] } else { b'.' };
                 let col = match print {
+                    // schulterfrei, darunter weiß mit schwarzem Schrägriemen
+                    _ if gown => if (a * 5.0 - (y - 66.0) * 0.55 + 2.0).abs() < 0.8 && y > 64.4 && a.abs() < 1.2 { 0x202028 } else if y < 70.0 { l.skin } else if (a * 5.0).sin() > 0.93 { 0xd0ccd8 } else { 0xf0eef4 },
                     b'w' => 0xf0f0f0,
                     b'#' | b'k' => 0x202028,
                     _ if y < 64.4 => 0xe6e0de,             // Halsverband
@@ -3005,7 +3142,7 @@ mod model {
                     _ if ((a * 5.0).sin() > 0.93 && y > 79.0) || a.abs() > 0.85 => 0x9a9aa6,
                     _ => 0xbcbcc6,
                 };
-                g.put(place([r * a.sin(), y, r * 0.66 * a.cos()], yaw(y)), col, BODY);
+                g.put(placed([r * sin, y, r * 0.66 * cos], ya), col, BODY);
             }
         }
 
@@ -3017,30 +3154,101 @@ mod model {
             let mut r = if y < 67.5 { lerp(6.0, 9.4, (y - 64.0) / 3.5) } else { lerp(9.4, 14.0, (y - 67.5) / (hem - 67.5)) };
             r *= 1.0 + (lag.spin.abs() * 0.28 + p.up * 0.012) * u * u;
             let open = lerp(0.62, 0.72, u) + lag.spin.abs() * 0.25 * u;
+            let ya = yaw(y) - lag.spin * 0.35 * u;
+            let ys = ya.sin_cos();
             for j in 0..=260 {
                 let a = open + (TAU - 2.0 * open) * j as f32 / 260.0;
                 let s = if a > PI { a - TAU } else { a };  // 0 vorn, links negativ
-                let ya = yaw(y) - lag.spin * 0.35 * u;
-                let q = place([r * a.sin(), y - lag.spin.abs() * 2.0 * u * u, r * 0.72 * a.cos()], ya);
+                let q = placed([r * a.sin(), y - lag.spin.abs() * 2.0 * u * u, r * 0.72 * a.cos()], ys);
                 let q = [q[0] + lag.hem * u * u, q[1], q[2]];
+                if g.at(q).is_none() { continue; }
                 let inside = (a + ya).cos() < -0.05;       // Futter
                 let edge = s.abs() - open;
                 let stitch = y > hem - 2.6 && y < hem - 1.5;
                 let near = |b: f32, w: f32| (s - b).abs() < w;
-                let out = if stitch && ((a * r) * 0.5).rem_euclid(2.0) < 1.25 { YELLOW }
-                    else if edge < 0.34 && y > 65.5 && y < 73.0 - edge * 12.0 { LAPEL }
-                    else if (y - 65.0).abs() < 1.6 && s.abs() > 1.2 { LAPEL }
-                    else if near(-open - 0.16, 0.07) && ((y - 77.0).abs() < 0.8 || (y - 81.0).abs() < 0.8) { YELLOW }
+                let out = if gown {
+                        // Pelz am Saum und an den Kanten vorn
+                        if y > hem - 4.5 || edge < 0.13 { if (a * 21.0 + y * 2.3).sin() > 0.75 { FUR_DK } else { FUR } }
+                        else if (a * 4.0 + u).sin() > 0.93 && u > 0.3 { fold }
+                        else { shade(cloth, light(a + ya)) }
+                    }
+                    else if stitch && ((a * r) * 0.5).rem_euclid(2.0) < 1.25 { seam_col }
+                    else if edge < 0.34 && y > 65.5 && y < 73.0 - edge * 12.0 { lapel }
+                    else if (y - 65.0).abs() < 1.6 && s.abs() > 1.2 { lapel }
+                    else if near(-open - 0.16, 0.07) && ((y - 77.0).abs() < 0.8 || (y - 81.0).abs() < 0.8) { seam_col }
                     else if (y - 75.0).abs() < 0.9 && s > open + 0.22 && s < open + 0.85 && ((s - open) * 11.0).rem_euclid(2.0) < 1.3 { 0xc8b43c }   // ELFBI
-                    else if near(-1.15, 0.22) && y > 84.0 && y < 85.0 { JACKET_IN }
+                    else if near(-1.15, 0.22) && y > 84.0 && y < 85.0 { lining }
                     // Flicken hinten mit gelben Stichen
-                    else if near(-2.55, 0.23) && (y - 87.0).abs() < 2.4 { if near(-2.55, 0.13) && (y - 87.0).abs() < 1.4 { 0x5f73a8 } else if (y - 87.0).abs() > 1.5 && near(-2.55, 0.1) { YELLOW } else { JACKET_IN } }
-                    else if (s.abs() - PI).abs() < 0.03 && y > 68.0 { 0x48598a }
-                    else if (a * 4.0 + u).sin() > 0.95 && u > 0.35 { 0x48598a }
-                    else if edge < 0.05 { 0x48598a }
-                    else { shade(JACKET, light(a + ya)) };
-                g.put(q, if inside { if stitch { JACKET_IN } else { shade(JACKET_IN, 0.9) } } else { out }, COAT);
+                    else if near(-2.55, 0.23) && (y - 87.0).abs() < 2.4 { if near(-2.55, 0.13) && (y - 87.0).abs() < 1.4 { 0x5f73a8 } else if (y - 87.0).abs() > 1.5 && near(-2.55, 0.1) { seam_col } else { lining } }
+                    else if (s.abs() - PI).abs() < 0.03 && y > 68.0 { fold }
+                    else if (a * 4.0 + u).sin() > 0.95 && u > 0.35 { fold }
+                    else if edge < 0.05 { fold }
+                    else { shade(cloth, light(a + ya)) };
+                g.put(q, if inside { if stitch { lining } else { shade(lining, 0.9) } } else { out }, COAT);
             }
+        }
+
+        if gown {
+            // Pelzkragen, liegt über den Schultern
+            let ya = yaw(68.0);
+            for i in 0..240 {
+                let a = i as f32 / 240.0 * TAU;
+                let puff = 2.7 + (a * 11.0).sin() * 0.25;
+                let mid = [10.0 * a.sin(), 69.2 + 1.8 * a.cos().max(0.0), 6.2 * a.cos()];
+                for &(sin, cos) in ring() {
+                    let n = [cos * a.sin(), sin, cos * a.cos()];
+                    g.put(place(add(mid, n, puff), ya), fur(a, n), COAT);
+                }
+            }
+            // große Schleife auf der Brust, kleine mit goldenem Stern am Hals
+            let at = |q: V| place([q[0], q[1] + 73.0, q[2] + 11.0], ya);
+            bow(&mut g, 8.5, 4.4, 8.5, at);
+            ball(&mut g, at([0.0, 0.0, 1.0]), [1.6, 1.9, 1.2], BOW, |n| if n[1] < -0.3 { 0x6c9c58 } else { 0x2c6838 });
+            let at = |q: V| place([q[0], q[1] + 64.4, q[2] + 6.0], ya);
+            bow(&mut g, 5.4, 2.6, 2.6, at);
+            for (x, y) in [(0, -1), (-1, 0), (0, 0), (1, 0), (0, 1)] {
+                for i in 0..9 { g.put(at([x as f32 + (i % 3 - 1) as f32 * 0.33, y as f32 + (i / 3 - 1) as f32 * 0.33, 1.8]), GOLD, BOW); }
+            }
+
+            // Mütze: weicher Beutel, der nach links fällt, Pelzrand mit bunten Sternen, großer Bommel
+            let e = EYE as f32;
+            let felt = |n: V, k: f32| if (n[0] * 5.0 + n[1] * 4.0 + k).sin() > 0.86 { 0x8c1428 } else if n[1] < -0.55 && n[0] < 0.3 { 0xe03c48 } else if n[0] > 0.7 { 0xa41c2c } else { 0xc42434 };
+            for a in 0..=44 { for b in 0..150 {
+                let (a, b) = (a as f32 / 44.0 * PI * 0.5, b as f32 / 150.0 * TAU);
+                let n = [a.sin() * b.sin(), -a.cos(), a.sin() * b.cos()];
+                g.put(hp([n[0] * 18.0 - 1.0 * (1.0 - a.sin()), e - 14.0 + n[1] * 15.5, n[2] * 16.0]), felt(n, 0.4), HAT);
+            } }
+            let sw = lag.hair * 0.5 + (f.t * 1.2).sin() * 0.5;
+            let tip = [-22.0 + sw, e + 0.5, 4.0];
+            let path = [[-9.0, e - 22.0, 0.0], [-15.5, e - 19.0, 0.0], [-20.5 + sw * 0.4, e - 12.0, 1.0], tip];
+            for (k, r) in [(0usize, (6.0, 6.0)), (1, (6.0, 4.6)), (2, (4.6, 2.4))] {
+                tube(&mut g, hp(path[k]), hp(path[k + 1]), r.0, r.1, HAT, |u, _, n| felt(n, k as f32 + u));
+                ball(&mut g, hp(path[k]), [r.0; 3], HAT, |n| felt(n, k as f32));
+            }
+            for i in 0..300 {
+                let a = i as f32 / 300.0 * TAU - PI;
+                let puff = 2.9 + (a * 13.0).sin() * 0.25;
+                let mid = [16.6 * a.sin(), e - 14.5 + 3.2 * a.sin() * a.sin(), 14.4 * a.cos()];
+                for &(sin, cos) in ring() {
+                    let n = [cos * a.sin(), sin, cos * a.cos()];
+                    g.put(hp(add(mid, n, puff)), fur(a, n), HAT);
+                }
+            }
+            for (a, c) in [(-0.98f32, 0x58b0f0), (-0.52, 0x24a03c), (-0.08, 0xb82838), (0.36, GOLD), (0.84, 0x2858d8)] {
+                let mid = [16.6 * a.sin(), e - 14.5 + 3.2 * a.sin() * a.sin(), 14.4 * a.cos()];
+                for (y, row) in ["..#..", "#####", ".###.", ".#.#."].iter().enumerate() {
+                    for (x, ch) in row.bytes().enumerate() { if ch == b'#' {
+                        for i in 0..9 {
+                            let (dx, dy) = (x as f32 - 2.0 + (i % 3 - 1) as f32 * 0.33, y as f32 - 1.5 + (i / 3 - 1) as f32 * 0.33);
+                            g.put(hp([mid[0] + dx * a.cos() + a.sin() * 3.6, mid[1] + dy, mid[2] - dx * a.sin() + a.cos() * 3.6]), c, HAT);
+                        }
+                    } }
+                }
+            }
+            ball(&mut g, hp(tip), [6.0, 6.0, 6.0], HAT + 1, |n| {
+                let k = (n[0] * 11.0 + n[1] * 5.0).sin() + (n[1] * 12.0 - n[0] * 4.0).sin();
+                if n[1] > 0.65 || k > 1.3 { FUR_DK } else if k < -1.4 { 0xffffff } else { FUR }
+            });
         }
 
         // Beine: geringelte Strümpfe, Monster-Hausschuhe
@@ -3105,14 +3313,14 @@ mod model {
             let flop = unit(add(add(u2, lag.sleeve[i], 1.0), [0.0, 1.0, 0.0], 0.3));
             let end = add(wr, flop, 5.2);
             let id = ARM + i as u8;
-            let col = |n: V| shade(JACKET, if n[1] > 0.55 { 0.84 } else if n[1] < -0.7 { 1.08 } else { 1.0 });
+            let col = |n: V| shade(cloth, if n[1] > 0.55 { 0.84 } else if n[1] < -0.7 { 1.08 } else { 1.0 });
             // das erste Stück gehört zur Jacke, damit an der Schulter keine Kante entsteht
             tube(&mut g, sh, add(sh, u1, 3.0), 2.9, 2.9, COAT, |_, _, n| col(n));
             tube(&mut g, add(sh, u1, 2.6), el, 2.9, 2.9, id, |_, _, n| col(n));
             ball(&mut g, el, [2.9, 2.9, 2.9], id, col);
-            tube(&mut g, el, wr, 2.9, 3.7, id, |u, _, n| if u < 0.18 && n[1] > 0.0 { 0x48598a } else { col(n) });
+            tube(&mut g, el, wr, 2.9, 3.7, id, |u, _, n| if u < 0.18 && n[1] > 0.0 { fold } else { col(n) });
             ball(&mut g, wr, [3.6, 3.6, 3.6], id, col);
-            tube(&mut g, wr, end, 3.7, 4.5, id, |u, q, n| if u > 0.62 && u < 0.84 && (q / TAU * 12.0).rem_euclid(2.0) < 1.2 { YELLOW } else { col(n) });
+            tube(&mut g, wr, end, 3.7, 4.5, id, |u, q, n| if gown && u > 0.45 { fur(q, n) } else if !gown && u > 0.62 && u < 0.84 && (q / TAU * 12.0).rem_euclid(2.0) < 1.2 { seam_col } else { col(n) });
             // Fingerspitzen, die beim Tippen aus dem Ärmel schauen
             for k in 0..if p.keys[i] > 0.5 { 3 } else { 0 } {
                 let side = unit(cross(flop, [0.0, 0.0, 1.0]));
@@ -3120,7 +3328,7 @@ mod model {
                 let at = add(end, side, (k as f32 - 1.0) * 2.2);
                 tube(&mut g, add(at, flop, -1.0), add(at, flop, 1.3 + tap), 0.8, 0.7, id, |u, _, _| if u > 0.8 { l.skin_sh } else { l.skin });
             }
-            for k in 0..9 { tube(&mut g, add(end, flop, -0.3), add(end, flop, 0.0), k as f32 * 0.5, k as f32 * 0.5, id, |_, _, _| JACKET_IN); }
+            for k in 0..9 { tube(&mut g, add(end, flop, -0.3), add(end, flop, 0.0), k as f32 * 0.5, k as f32 * 0.5, id, |_, _, _| lining); }
         }
 
         // Kontur: außen herum und dort, wo ein Teil deutlich vor einem anderen liegt

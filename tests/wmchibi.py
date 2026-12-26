@@ -23,7 +23,7 @@ def choose(row, sub=None, name="menue"):
     top = h - 2 - 5 * 23; at = y + 1 + top + row * 23 + 11
     w(f"move {x + 20} {at - 4}"); w(f"move {x + 20} {at}")
     if sub is not None:
-        w.wait(lambda: len(pops()) > 1, what="submenu"); time.sleep(.2); shot(name); q = next(p for p in pops() if p[:2] != (x, y)); rows = {0: 11, 1: 7, 2: 13}[row]
+        w.wait(lambda: len(pops()) > 1, what="submenu"); time.sleep(.2); shot(name); q = next(p for p in pops() if p[:2] != (x, y)); rows = {0: 13, 1: 7, 2: 13}[row]
         x, at = q[0], q[1] + 1 + (q[3] - 2 - rows * 23) + sub * 23 + 11; w(f"move {x + 20} {at - 3}")
     w(f"click {x + 20} {at}"); w.wait(lambda: not pops(), what="menu closed"); time.sleep(.4); w("move 600 700")
 def cpu(t=4):
@@ -38,7 +38,7 @@ a = tile("alya"); ok(len(a.getcolors(4096)) > 20 and len(w.wins()) == 1, "she si
 ok(len({tile("t").tobytes() for _ in range(5) if not time.sleep(.3)}) > 1, "she moves"); c = cpu(); ok(c < 8, f"and needs {c:.1f} % of a core")
 click(1); w("move 600 700"); time.sleep(.9); a = tile("jubel"); ok(not pops() and cheers(a) > 0, "a left click makes her cheer"); time.sleep(4); ok(cheers(tile("t")) == 0, "for four seconds")
 click(2); w.wait(pops, what="menu"); ok(len(pops()) == 1 and pops()[0][2] < 300, "a middle click opens the menu, too"); w("key Escape"); w.wait(lambda: not pops(), what="menu closed")
-for i, f in enumerate(("Alya", "Elfin", "ElfinDeusEx", "ElfinXmas", "ElfinTanker", "ElfinGoggles", "ElfinTan", "ElfinTanDeusEx", "ElfinTanXmas", "ElfinTanTanker", "ElfinTanGoggles")):
+for i, f in enumerate(("Alya", "Elfin", "ElfinDeusEx", "ElfinXmas", "ElfinXmas2", "ElfinTanker", "ElfinGoggles", "ElfinTan", "ElfinTanDeusEx", "ElfinTanXmas", "ElfinTanXmas2", "ElfinTanTanker", "ElfinTanGoggles")):
     choose(0, i, "menue-figur"); tile(f.lower()); ok(f"Figure = {f}" in saved(), f"the menu chooses {f}")
 for i, s in enumerate(("Auto", "Office", "Bunker", "Winter", "BladeRunner", "NightCity", "KV1")):
     choose(1, i, "menue-szene"); tile("szene-" + s.lower()); ok(f"Place = {s}" in saved(), f"the menu chooses {s}")
